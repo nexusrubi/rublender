@@ -1,0 +1,18 @@
+{
+  "appId": "studio.rublender.app",
+  "productName": "RuBlender",
+  "directories": {
+    "output": "desktop-release"
+  },
+  "files": [
+    "dist/**/*",
+    "desktop/main.cjs",
+    "package.json"
+  ],
+  "win": {
+    "signAndEditExecutable": false
+  },
+  "mac": {
+    "identity": null
+  }
+}
