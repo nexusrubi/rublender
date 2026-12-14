@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/native-icons.mjs && vite build",
-    "dev": "vite"
+    "build": "vite build",
+    "dev": "vite",
+    "postinstall": "node scripts/patch-cap.mjs"
   },
   "dependencies": {
     "three": "0.170.0",
