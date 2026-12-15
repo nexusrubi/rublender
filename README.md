@@ -80,11 +80,11 @@ Native apps use Capacitor (`npx cap add android` / `npx cap add ios` after a bui
 
 ## Discord release announcements
 
-When the builds finish on `main` and the `latest` release is updated, `.github/workflows/discord.yml` posts the release (title, notes and download links) to a Discord channel. It waits until every build for that commit is done, so each build is announced once.
+Every time the APK, IPA or PC downloads on the `latest` release are updated, `.github/workflows/discord.yml` posts to the **#releases** channel on Discord: which downloads were updated, what was added since the last announcement (from the commit messages) and the download links. It waits until every build for that commit is done, so each build is announced once.
 
 Setup:
 
-1. In Discord: **Server Settings → Integrations → Webhooks → New Webhook**, pick the channel, and copy the webhook URL.
+1. In Discord: **Server Settings → Integrations → Webhooks → New Webhook**, set its channel to **#releases**, and copy the webhook URL.
 2. In GitHub: **Settings → Secrets and variables → Actions → New repository secret**, name it `DISCORD_WEBHOOK_URL` and paste the URL.
 3. Optional: to ping a role, add a repository **variable** `DISCORD_ROLE_ID` with the role's ID.
 

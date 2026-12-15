@@ -7,6 +7,7 @@
 //   RELEASE_TAG          tag of the release to announce (default: latest)
 //   RELEASE_SHA          commit the release was built from; used to avoid
 //                        announcing the same build twice
+//   UPDATED              comma list of what was rebuilt: mobile, pc
 //   DISCORD_ROLE_ID      optional role to ping with the announcement
 //   FORCE                "true" to post even if this build was already announced
 
@@ -16,6 +17,7 @@ const {
   GITHUB_REPOSITORY = 'rublender/rublender',
   RELEASE_TAG = 'latest',
   RELEASE_SHA = '',
+  UPDATED = '',
   DISCORD_ROLE_ID = '',
   FORCE = 'false',
 } = process.env;
@@ -33,6 +35,7 @@ const headers = {
 };
 
 const MARKER = /\n*<!-- discord-notified: [0-9a-f]* -->/g;
+const MARKER_SHA = /<!-- discord-notified: ([0-9a-f]+) -->/;
 
 const res = await fetch(`${api}/releases/tags/${encodeURIComponent(RELEASE_TAG)}`, { headers });
 if (!res.ok) throw new Error(`Could not read release ${RELEASE_TAG}: ${res.status} ${await res.text()}`);
@@ -60,8 +63,38 @@ const assets = release.assets
   .map((a) => `${platform(a.name)} · [${a.name}](${a.browser_download_url}) (${size(a.size)})`)
   .join('\n');
 
+// What was added: the commits since the last build announced on Discord.
+let changes = '';
+const prevSha = body.match(MARKER_SHA)?.[1];
+if (RELEASE_SHA) {
+  const range = prevSha && prevSha !== RELEASE_SHA ? `${prevSha}...${RELEASE_SHA}` : null;
+  const url = range ? `${api}/compare/${range}` : `${api}/commits/${RELEASE_SHA}`;
+  const r = await fetch(url, { headers });
+  if (r.ok) {
+    const data = await r.json();
+    const commits = (range ? data.commits : [data]).filter((c) => c.parents.length < 2).reverse();
+    const lines = commits.map((c) => `• ${clip(c.commit.message.split('\n')[0], 150)} ([${c.sha.slice(0, 7)}](${c.html_url}))`);
+    const shown = [];
+    for (const line of lines) {
+      if ([...shown, line].join('\n').length > 3200) break;
+      shown.push(line);
+    }
+    if (shown.length < lines.length) shown.push(`…and ${lines.length - shown.length} more`);
+    changes = shown.join('\n');
+  } else {
+    console.warn(`Could not list changes: ${r.status}`);
+  }
+}
+
+const updatedLabels = UPDATED.split(',').filter(Boolean).map((u) =>
+  u === 'mobile' ? '🤖 Android APK · 📱 iOS IPA' : u === 'pc' ? '💻 PC (Windows, macOS, Linux)' : u);
+
 const notes = body.replace(MARKER, '').trim();
-const description = [notes, `**[View release on GitHub](${release.html_url})**`]
+const description = [
+  updatedLabels.length && `**Updated:** ${updatedLabels.join(' · ')}`,
+  changes ? `**What's new**\n${changes}` : notes,
+  `**[View release on GitHub](${release.html_url})**`,
+]
   .filter(Boolean)
   .join('\n\n');
 
@@ -82,7 +115,7 @@ const post = await fetch(`${DISCORD_WEBHOOK_URL}?wait=true`, {
   body: JSON.stringify({
     username: 'RuBlender Releases',
     avatar_url: embed.thumbnail.url,
-    content: DISCORD_ROLE_ID ? `<@&${DISCORD_ROLE_ID}> A new RuBlender build is out!` : 'A new RuBlender build is out!',
+    content: `${DISCORD_ROLE_ID ? `<@&${DISCORD_ROLE_ID}> ` : ''}RuBlender downloads have been updated!`,
     allowed_mentions: { roles: DISCORD_ROLE_ID ? [DISCORD_ROLE_ID] : [] },
     embeds: [embed],
   }),

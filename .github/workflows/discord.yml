@@ -45,6 +45,12 @@ jobs:
             echo "$wf: $n unfinished run(s)"
             busy=$((busy + n))
           done
+          # Which downloads were rebuilt for this commit.
+          ok() { gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$1/runs?head_sha=$SHA&status=success&per_page=1" --jq '.total_count'; }
+          updated=""
+          [ "$(ok publish.yml)" -gt 0 ] && updated="mobile"
+          [ "$(ok desktop.yml)" -gt 0 ] && updated="${updated:+$updated,}pc"
+          echo "updated=$updated" >> "$GITHUB_OUTPUT"
           if [ "$busy" -gt 0 ]; then
             echo "Other builds are still running; the last one to finish will announce."
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -57,5 +63,6 @@ jobs:
           DISCORD_ROLE_ID: ${{ vars.DISCORD_ROLE_ID }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag || 'latest' }}
-          RELEASE_SHA: ${{ github.event.workflow_run.head_sha || '' }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha || (github.event_name == 'workflow_dispatch' && github.sha) || '' }}
+          UPDATED: ${{ steps.ready.outputs.updated }}
           FORCE: ${{ github.event_name != 'workflow_run' }}
