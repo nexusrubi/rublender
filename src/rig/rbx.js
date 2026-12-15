@@ -150,7 +150,9 @@ export function toRbxm(roots) {
   out.i32(classes.length).i32(list.length).u32(0).u32(0)
   { const m = new Buf(); m.u32(1).str('ExplicitAutoJoints').str('true'); chunk(out, 'META', m.done()) }
   byClass.forEach((insts, id) => {
-    const b = new Buf(); b.u32(id).str(classes[id]).u8(0).u32(insts.length).bytes(refsI(insts.map(o => o._ref)))
+    const service = classes[id] === 'Workspace'
+    const b = new Buf(); b.u32(id).str(classes[id]).u8(service ? 1 : 0).u32(insts.length).bytes(refsI(insts.map(o => o._ref)))
+    if (service) b.bytes(insts.map(() => 1))
     chunk(out, 'INST', b.done())
   })
   byClass.forEach((insts, id) => {

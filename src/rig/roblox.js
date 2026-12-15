@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { weld } from '../core/meshops.js'
 import { R6, R6_PARTS, rigBones, boneDelta, boneToRoblox, robloxToBone, setBoneFromDelta } from './r6.js'
 import { rb, sampleKeys } from '../core/editor.js'
 import { Inst, P, toRbxmx, toRbxm, rigid, part } from './rbx.js'
@@ -268,14 +269,125 @@ const PARTICLE_TEX = { circle: 'rbxasset://textures/particles/sparkles_main.dds'
 const EXACT = { Cube: 1, 'UV Sphere': 1, 'Ico Sphere': 1, Cylinder: 1, Wedge: 1, Plane: 1 }
 const MAX_TRIS = 10000
 
-function meshPart(m) {
+// Round solids can use Roblox's own curved surfaces without a hosted MeshId.
+function roundModel(m, look, scale) {
+  const { type, params: p = {} } = rb(m).prim
+  const unit = Math.abs(scale.x)
+  if (!unit || Math.abs(unit - scale.y) > 1e-5 || Math.abs(unit - scale.z) > 1e-5) return
+  const pieces = [], vec = (x, y, z) => new T.Vector3(x, y, z)
+  const add = (shape, center, dims, axis) => {
+    const cf = rigid(m.matrixWorld, center)
+    if (axis) cf.multiply(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(vec(1, 0, 0), axis)))
+    pieces.push(part('Part', { name: m.name, cframe: cf, size: dims.map(v => unit * v), shape, ...look }))
+  }
+  const ball = (v, d) => add(0, v, [d, d, d])
+  const tube = (a, b, d) => {
+    const dir = b.clone().sub(a)
+    if (dir.length() > 1e-6) add(2, a.clone().lerp(b, 0.5), [dir.length(), d, d], dir.normalize())
+  }
+  if (type === 'Circle') {
+    const d = 2 * (p.radius ?? 1)
+    add(2, vec(0, 0, 0), [0.001 / unit, d, d], vec(0, 1, 0))
+    return pieces[0]
+  }
+  // Overlapping solids would show through transparent materials.
+  if (look.transparency > 0) return
+  if (type === 'Capsule') {
+    const h = (p.length ?? 1) / 2, d = 2 * (p.radius ?? 0.5)
+    const a = vec(0, -h, 0), b = vec(0, h, 0)
+    tube(a, b, d)
+    ball(a, d)
+    if (h) ball(b, d)
+  } else if (type === 'Torus') {
+    const r = p.major ?? 1, d = 2 * (p.minor ?? 0.25)
+    const steps = Math.min(96, Math.max(48, p.segments ?? 48))
+    const at = t => vec(r * Math.cos(t), 0, r * Math.sin(t))
+    for (let i = 0; i < steps; i++) {
+      const a = at(2 * Math.PI * i / steps)
+      tube(a, at(2 * Math.PI * (i + 1) / steps), d)
+      ball(a, d)
+    }
+  } else if (type === 'Rounded Cube') {
+    const side = p.size ?? 2, d = Math.min(side, 2 * (p.radius ?? 0.25)), h = (side - d) / 2
+    if (h <= 0) ball(vec(0, 0, 0), side)
+    else if (d <= 0) add(1, vec(0, 0, 0), [side, side, side])
+    else {
+      for (const axis of ['x', 'y', 'z']) {
+        const size = vec(2*h, 2*h, 2*h)
+        size[axis] = side
+        add(1, vec(0, 0, 0), size.toArray())
+      }
+      for (const x of [-h, h]) for (const y of [-h, h]) for (const z of [-h, h]) {
+        const corner = vec(x, y, z)
+        ball(corner, d)
+        for (const axis of ['x', 'y', 'z']) if (corner[axis] < 0) {
+          const end = corner.clone()
+          end[axis] = h
+          tube(corner, end, d)
+        }
+      }
+    }
+  } else return
+  return new Inst('Model', { Name: P.string(m.name) }, pieces)
+}
+
+// Bend the midpoint of a shared edge toward the surface implied by its
+// endpoint tangents. Keep open borders and sharp creases in place.
+function refineSurface(g) {
+  if (triCount(g) * 4 > MAX_TRIS) return g
+  const mesh = weld(g, 1e-5)
+  mesh.computeVertexNormals()
+  const { position, normal } = mesh.attributes, ids = mesh.index.array
+  const vertices = Array.from({ length: position.count }, (_, i) => new T.Vector3().fromBufferAttribute(position, i))
+  const edges = new Map(), faces = []
+  const key = (a, b) => Math.min(a, b) * position.count + Math.max(a, b)
+  for (let i = 0; i < ids.length; i += 3) {
+    const a = ids[i], b = ids[i + 1], c = ids[i + 2]
+    const n = T.Triangle.getNormal(vertices[a], vertices[b], vertices[c], new T.Vector3())
+    if (!n.lengthSq()) continue
+    for (const [u, v] of [[a, b], [b, c], [c, a]]) {
+      const k = key(u, v)
+      if (!edges.has(k)) edges.set(k, { u, v, normals: [] })
+      edges.get(k).normals.push(n)
+    }
+    faces.push([a, b, c])
+  }
+  let bent = false
+  for (const edge of edges.values()) {
+    const { u, v, normals } = edge
+    const mid = vertices[u].clone().lerp(vertices[v], 0.5)
+    if (normals.length === 2 && normals[0].dot(normals[1]) > 0.5) {
+      const a = new T.Vector3().fromBufferAttribute(normal, u)
+      const b = new T.Vector3().fromBufferAttribute(normal, v)
+      const delta = vertices[v].clone().sub(vertices[u])
+      if (a.dot(b) > 0.5 && a.dot(b) < 0.99999 && normals.every(n => n.dot(a) > 0.8 && n.dot(b) > 0.8)) {
+        mid.addScaledVector(a, -delta.dot(a) / 8).addScaledVector(b, delta.dot(b) / 8)
+        bent = true
+      }
+    }
+    edge.id = vertices.push(mid) - 1
+  }
+  if (!bent) return g
+  const out = []
+  for (const [a, b, c] of faces) {
+    const x = edges.get(key(a, b)).id, y = edges.get(key(b, c)).id, z = edges.get(key(c, a)).id
+    out.push(a, x, z, x, b, y, z, y, c, x, y, z)
+  }
+  return new T.BufferGeometry().setFromPoints(vertices).setIndex(out)
+}
+
+function meshPart(m, smooth) {
   m.updateWorldMatrix(true, false)
   const d = rb(m), mat = Array.isArray(m.material) ? m.material[0] : m.material
   const look = { color: '#' + (mat?.color?.getHexString() || 'a3a2a5'), material: robloxMaterial(mat), transparency: mat?.transparent ? 1 - mat.opacity : 0, reflectance: mat?.metalness > 0.8 ? 0.2 : 0 }
   const s = new T.Vector3(); m.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), s)
+  if (smooth && d.prim && !d.mods?.length) {
+    const rounded = roundModel(m, look, s)
+    if (rounded) return rounded
+  }
   const exact = d.prim && EXACT[d.prim.type] && !d.mods?.length &&
     (d.prim.type !== 'Cylinder' || Math.abs(s.x - s.z) < 1e-3)
-  if (!exact && triCount(m.geometry) > 0) return triangleModel(m, look)
+  if (!exact && triCount(m.geometry) > 0) return triangleModel(m, look, smooth)
   // simple shapes become one part
   const g = m.geometry; g.computeBoundingBox()
   const bb = g.boundingBox, center = bb.getCenter(new T.Vector3()), size = bb.getSize(new T.Vector3())
@@ -336,8 +448,8 @@ function reduceForRoblox(g) {
 }
 
 /** Rebuild an arbitrary mesh in Roblox: every triangle = 2 thin WedgeParts, grouped in a Model. */
-function triangleModel(m, look) {
-  const g = triCount(m.geometry) > MAX_TRIS ? reduceForRoblox(m.geometry) : m.geometry
+function triangleModel(m, look, smooth) {
+  const g = triCount(m.geometry) > MAX_TRIS ? reduceForRoblox(m.geometry) : smooth ? refineSurface(m.geometry) : m.geometry
   const pos = g.getAttribute('position'), idx = g.index
   const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3()
   const parts = []
@@ -403,13 +515,13 @@ function lightPart(o) {
  * Whole scene (or the given rigs) as Roblox instances: rigs with animation, meshes as Parts,
  * lights, VFX as ParticleEmitters and sounds as Sound objects.
  */
-export function sceneInst(ed, { only } = {}) {
+export function sceneInst(ed, { only, smooth = false } = {}) {
   const out = []
   const visit = o => {
     if (!o.visible) return
     const d = rb(o)
     if (d?.kind === 'rig') { out.push(rigModelInst(ed, o)); return }
-    if (d?.kind === 'mesh' && o.isMesh) out.push(meshPart(o))
+    if (d?.kind === 'mesh' && o.isMesh) out.push(meshPart(o, smooth))
     else if (d?.kind === 'vfx') out.push(vfxPart(o))
     else if (d?.kind === 'light') { const l = lightPart(o); if (l) out.push(l) }
     else if (d?.kind === 'sound') out.push(new Inst('Sound', { Name: P.string(o.name), SoundId: P.content(''), Volume: P.float(d.sfx.volume ?? 0.5), PlaybackSpeed: P.float(d.sfx.pitch ?? 1), Looped: P.bool(!!d.sfx.loop) }))
@@ -419,14 +531,15 @@ export function sceneInst(ed, { only } = {}) {
   return out
 }
 
-/** Export rigs / scene as a Roblox model file. format: 'rbxm' (binary) or 'rbxmx' (XML). */
-export function exportRoblox(ed, { rig, format = 'rbxm', name } = {}) {
+/** Place files have a Workspace service above the scene model. */
+export function exportRoblox(ed, { rig, format = 'rbxm', name, smooth = false } = {}) {
   let roots
   if (rig) roots = [rigModelInst(ed, rig)]
   else {
-    const items = sceneInst(ed)
+    const items = sceneInst(ed, { smooth })
     if (!items.length) throw Error('Nothing to export: the scene is empty.')
     roots = [new Inst('Model', { Name: P.string(name || ed.projectName || 'RuBlender') }, items)]
   }
-  return format === 'rbxmx' ? toRbxmx(roots) : toRbxm(roots)
+  if (format === 'rbxl' || format === 'rbxlx') roots = [new Inst('Workspace', { Name: P.string('Workspace') }, roots)]
+  return format === 'rbxmx' || format === 'rbxlx' ? toRbxmx(roots) : toRbxm(roots)
 }
