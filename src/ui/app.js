@@ -18,6 +18,7 @@ import { createExecutor } from '../mcp/commands.js'
 import { Bridge } from '../mcp/bridge.js'
 import { openAIPanel, attachApproval } from './ai.js'
 import { showSplash } from './splash.js'
+import { openLessons, startLesson, LESSONS, hintFor, setupTooltips, stopLesson } from './learn.js'
 import { VFX_PRESETS, updateVfx } from '../fx/vfx.js'
 import { PREFABS, buildPrefab } from '../core/prefabs.js'
 const VFX_ICON = { Fire: 'fire', Explosion: 'fire', Sparkles: 'sparkles', Magic: 'star', Heal: 'plus', Lightning: 'bolt' }
@@ -26,6 +27,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 import { VERSION, VERSION_NAME, APP_NAME } from '../version.js'
 export { VERSION }
+import { MOBILE_MQ, LANDSCAPE_MQ } from './mq.js'
 export const LOGO = '<img class="applogo" src="./icon-192.png" alt="">'
 
 const WORKSPACES = {
@@ -78,6 +80,7 @@ export class App {
     ed.on('shading', () => this.updateHeader())
     this.setupKeys()
     this.setupDrop()
+    setupTooltips()
     this.newScene('general', false)
     this.setWorkspace('Layout')
     this.updateHeader(); this.updateToolbar(); this.updateInfo(); this.updateUndo()
@@ -96,6 +99,7 @@ export class App {
       h('button.ibtn.mobmenu', { title: 'Menu', html: icon('menu'), onclick: e => this.mobileMenu(e.currentTarget) }),
       h('div.logo', { onclick: () => showSplash(this), title: 'Projects & splash', html: LOGO + '<b>Ru</b><span>Blender</span><i class="rmst">RMST</i>' }),
       this.menubar, this.wsBar, h('span.spacer'),
+      h('button.learnbtn', { title: 'Interactive lessons — learn RuBlender step by step', onclick: () => openLessons(this) }, h('span', { html: icon('learn') }), h('span.ll', 'Learn')),
       this.undoBtn, this.redoBtn,
       ibtn('save', 'Save (Ctrl+S)', () => this.save()),
       this.aiPill)
@@ -105,11 +109,15 @@ export class App {
     this.selModeSeg = h('div.seg', ['vert', 'face'].map(m => h('button', { dataset: { sm: m }, title: m === 'vert' ? 'Vertex select (1)' : 'Face select (3)', html: icon(m === 'vert' ? 'vertex' : 'face'), onclick: () => { this.editMode.setSelectMode(m); this.updateHeader() } })))
     this.shadeSeg = h('div.seg', [['wire', 'wire', 'Wireframe'], ['solid', 'solid', 'Solid'], ['material', 'matPrev', 'Material Preview'], ['rendered', 'rendered', 'Rendered']].map(([m, ic, t]) => h('button', { dataset: { sh: m }, title: t, html: icon(ic), onclick: () => this.vp.setShading(m) })))
     this.vpHeader = h('div.ahdr',
+      h('button.ibtn.only-land', { title: 'Menu', html: icon('menu'), onclick: e => this.mobileMenu(e.currentTarget) }),
+      h('button.ibtn.only-land', { title: 'Undo', html: icon('undo'), onclick: () => this.undo() }),
+      h('button.ibtn.only-land', { title: 'Redo', html: icon('redo'), onclick: () => this.redo() }),
+      h('span.hsep.only-land'),
       this.modeBtn,
       this.selModeSeg,
-      h('button.dd', { onclick: e => this.openMenu('View', e.currentTarget) }, 'View'),
-      h('button.dd', { onclick: e => this.openMenu('Add', e.currentTarget) }, h('span', { html: icon('plus') }), 'Add'),
-      this.objMenuBtn = h('button.dd', { onclick: e => this.openMenu(this.ed.mode === 'edit' ? 'Mesh' : this.ed.mode === 'pose' ? 'Pose' : 'Object', e.currentTarget) }, 'Object'),
+      h('button.dd.hide-land', { onclick: e => this.openMenu('View', e.currentTarget) }, 'View'),
+      h('button.dd.hide-land', { dataset: { tour: 'add' }, onclick: e => this.openMenu('Add', e.currentTarget) }, h('span', { html: icon('plus') }), 'Add'),
+      this.objMenuBtn = h('button.dd.hide-land', { onclick: e => this.openMenu(this.ed.mode === 'edit' ? 'Mesh' : this.ed.mode === 'pose' ? 'Pose' : 'Object', e.currentTarget) }, 'Object'),
       h('span.spacer'),
       this.spaceBtn = h('button.dd', { title: 'Transform orientation', onclick: e => popupMenu([{ heading: 'Orientation' }, { label: 'Global', checked: this.vp.space === 'world', action: () => this.vp.setSpace('world') }, { label: 'Local', checked: this.vp.space === 'local', action: () => this.vp.setSpace('local') }], e.currentTarget) }),
       this.snapBtn = ibtn('magnet', 'Snapping', () => { this.ed.settings.snap = !this.ed.settings.snap; this.vp.applySnap(); this.updateHeader() }),
@@ -137,7 +145,8 @@ export class App {
       this.orthoBtn = ibtn('persp', 'Perspective / Orthographic (Numpad 5)', () => { this.vp.setOrtho(this.vp.camera !== this.vp.ortho); this.updateHeader() }),
       ibtn('frame', 'Frame selected (Numpad .)', () => this.vp.frameSelected()))
     this.vpArea = h('section.area.vp-area', this.vpHeader, this.vpEl)
-    this.vpEl.append(this.info, this.toolbar, this.navBtns, this.quickbar)
+    this.hint = h('div.hintbar', h('span', { html: icon('bulb') }), this.hintText = h('span.ht'), h('button', { title: 'Hide hints (Preferences can bring them back)', html: icon('x'), onclick: () => { localStorage.setItem('rb.hints', 'off'); this.updateHint() } }))
+    this.vpEl.append(this.info, this.toolbar, this.navBtns, this.quickbar, this.hint)
 
     this.sidebar = h('aside.sidebar', { dataset: { tab: 'props' } })
     this.workarea = h('main.workarea', this.vpArea, h('div.vsplit'), this.sidebar)
@@ -177,10 +186,10 @@ export class App {
     this.timeline.draw()
   }
   toggleSidebar() {
-    if (matchMedia('(max-width: 820px)').matches) { this.sidebar.classList.contains('show') ? this.closeSheet() : this.openSheet('props'); return }
+    if (matchMedia(MOBILE_MQ).matches) { this.sidebar.classList.contains('show') ? this.closeSheet() : this.openSheet('props'); return }
     this.workarea.classList.toggle('noside')
   }
-  isMobile() { return matchMedia('(max-width: 820px)').matches }
+  isMobile() { return matchMedia(MOBILE_MQ).matches }
   openSheet(tab) {
     this.sidebar.dataset.tab = tab
     this.sidebar.classList.add('show'); this.backdrop.classList.add('show')
@@ -193,7 +202,7 @@ export class App {
   mobileTab(id, btn) {
     if (id === 'outliner' || id === 'props') { if (this.sidebar.classList.contains('show') && this.sidebar.dataset.tab === id) this.closeSheet(); else this.openSheet(id); return }
     this.closeSheet()
-    if (id === 'add') this.openMenu('Add', btn, { above: true })
+    if (id === 'add') this.addGallery()
     if (id === 'tools') this.openMenu(this.ed.mode === 'edit' ? 'Mesh' : this.ed.mode === 'pose' ? 'Pose' : 'Object', btn, { above: true })
     if (id === 'ai') openAIPanel(this)
   }
@@ -215,7 +224,8 @@ export class App {
       else { this.timeline.el.style.display = 'none'; this.tlSplit.style.display = 'none' }
     } else {
       this.timeline.el.style.display = ''
-      if (!!w.expand !== this.timeline.expanded) this.timeline.toggleExpanded()
+      const want = !!w.expand && !matchMedia(LANDSCAPE_MQ).matches // landscape phones keep the slim transport row
+      if (want !== this.timeline.expanded) this.timeline.toggleExpanded()
     }
     if (this.timeline.expanded !== !!w.expand && !this.isMobile()) { this.timeline.expanded = !!w.expand; this.timeline.el.classList.toggle('expanded', this.timeline.expanded) }
     this.vp.setShading(w.shading)
@@ -263,6 +273,7 @@ export class App {
       q.push(b('Key', 'key', () => this.insertKey()), b('Mirror', 'mirror', () => this.poseMirror()), b('Reset', null, () => this.poseReset()), b('Presets', 'pose', e => this.presetMenu(e.currentTarget)), b('Done', 'check', () => this.setMode('object'), '.primary'))
     }
     this.quickbar.replaceChildren(...q)
+    if (this.hint) this.updateHint()
   }
   updateInfo() {
     const ed = this.ed, vp = this.vp
@@ -275,6 +286,11 @@ export class App {
     for (const o of ed.nodes()) { if (rb(o).kind === 'bone') continue; objs++; if (o.isMesh) { const g = o.geometry; verts += g.getAttribute('position')?.count || 0; tris += (g.index ? g.index.count : g.getAttribute('position')?.count || 0) / 3 } }
     this.statusStats.innerHTML = `Objects <b>${ed.selection.length}/${objs}</b> · Verts <b>${verts.toLocaleString()}</b> · Tris <b>${Math.round(tris).toLocaleString()}</b>`
     this.updateHeader()
+  }
+  updateHint() {
+    const on = localStorage.getItem('rb.hints') !== 'off' && !this.quickbar.childElementCount
+    this.hint.style.display = on ? '' : 'none'
+    if (on) this.hintText.textContent = hintFor(this)
   }
   status_(msg) { this.statusMsg.textContent = msg }
   updateUndo() { this.undoBtn.disabled = this.ed.undoStack.length < 2; this.redoBtn.disabled = !this.ed.redoStack.length }
@@ -385,6 +401,8 @@ export class App {
         { label: 'Preferences…', icon: 'settings', action: () => this.preferences() },
       ]
       case 'Add': return [
+        { label: 'Gallery (big tiles)…', icon: 'box3', action: () => this.addGallery() },
+        '-',
         { heading: 'Mesh' },
         ...Object.entries(PRIMS).map(([n, p]) => ({ label: n, icon: p.icon, action: () => this.add(n) })),
         '-',
@@ -482,6 +500,10 @@ export class App {
         { label: 'Render Settings…', icon: 'settings', action: () => { this.props.setTab('world'); if (this.isMobile()) this.openSheet('props') } },
       ]
       case 'Help': return [
+        { label: 'Learn — Interactive Lessons', icon: 'learn', action: () => openLessons(this) },
+        { label: 'Lessons', sub: LESSONS.map(L => ({ label: L.title, icon: L.icon, action: () => startLesson(this, L) })) },
+        { label: 'Show Hints', checked: localStorage.getItem('rb.hints') !== 'off', action: () => { localStorage.setItem('rb.hints', localStorage.getItem('rb.hints') === 'off' ? 'on' : 'off'); this.updateHint() } },
+        '-',
         { label: 'Quick Start Guide', icon: 'help', action: () => this.guide() },
         { label: 'Keyboard Shortcuts', action: () => this.shortcuts() },
         { label: 'Connect an AI (MCP)…', icon: 'ai', action: () => openAIPanel(this) },
@@ -535,6 +557,25 @@ export class App {
     this.vp.refreshLights()
     if (this.vp.shading !== 'rendered') toast('Lights show in Rendered shading', 'info')
     return o
+  }
+  /** Visual add gallery: big tiles grouped by category (used on phones and from Add ▸ Gallery). */
+  addGallery(tab = this._galTab || 'Shapes') {
+    let dlg
+    const tile = (label, ic, fn, style) => h('button.gtile', { onclick: () => { dlg.close(); fn() } }, h('span.gi', { html: icon(ic), style }), h('span.gl', label))
+    const grad = (a, b) => ({ background: `radial-gradient(circle at 35% 30%, ${a}, ${b})`, color: '#fff' })
+    const tabs = {
+      Shapes: () => Object.entries(PRIMS).map(([n, p]) => tile(n, p.icon, () => this.add(n))),
+      Prefabs: () => Object.entries(PREFABS).map(([n, p]) => tile(n, p.icon, () => this.addPrefab(n), grad('#4ea0ff', '#2a4fae'))),
+      Effects: () => Object.entries(VFX_PRESETS).map(([n, p]) => tile(n, VFX_ICON[n] || 'sparkles', () => this.addVfx(n), grad(p.colors?.[0] || '#fff', p.colors?.[1] || '#555'))),
+      Sounds: () => [...SFX_NAMES.map(n => tile(n, 'music', () => this.addSound(n), grad('#3fe0b5', '#11775c'))), tile('Import audio…', 'import', () => this.importAudio())],
+      More: () => [tile('R6 Rig', 'rig', () => this.addRig(), grad('#ffd27a', '#c77a12')), tile('Point Light', 'light', () => this.addLight('point')), tile('Sun', 'sun', () => this.addLight('sun')), tile('Spot Light', 'spot', () => this.addLight('spot')), tile('Camera', 'camera', () => this.addCamera()), tile('Empty', 'empty', () => this.addObj(this.ed.addEmpty({ position: this.ed.cursor.toArray() }), 'Add empty'))],
+    }
+    const grid = h('div.ggrid'), bar = h('div.gtabs')
+    const show = t => { this._galTab = t; bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.textContent === t)); grid.replaceChildren(...tabs[t]()); grid.scrollTop = 0 }
+    bar.append(...Object.keys(tabs).map(t => h('button', { onclick: () => show(t) }, t)))
+    dlg = modal('Add', [bar, grid], { cls: 'addgal' })
+    show(tab)
+    return dlg
   }
   prefabItems() { return Object.entries(PREFABS).map(([n, p]) => ({ label: n, icon: p.icon, action: () => this.addPrefab(n) })) }
   addPrefab(name) {
@@ -917,6 +958,7 @@ export class App {
     this.status_('')
   }
   async exportRoblox(kind, rig = this.activeRig()) {
+    this._exports = (this._exports || 0) + 1
     const bin = (data, file) => deliver(new Blob([data], { type: 'application/octet-stream' }), file)
     if (kind === 'scene' || kind === 'scene-xml') {
       const name = (this.ed.projectName || 'RuBlender').replace(/[^\w-]+/g, '_')

@@ -1,3 +1,4 @@
+import { MOBILE_MQ } from './mq.js'
 import { h, numField, ibtn, popupMenu, select } from './dom.js'
 import { icon } from './icons.js'
 import { rb, isNode, EASINGS } from '../core/editor.js'
@@ -46,7 +47,7 @@ export class Timeline {
   toggleExpanded() {
     this.expanded = !this.expanded
     this.el.classList.toggle('expanded', this.expanded)
-    if (!matchMedia('(max-width: 820px)').matches) this.app.setTimelineHeight(this.expanded ? 260 : 150)
+    if (!matchMedia(MOBILE_MQ).matches) this.app.setTimelineHeight(this.expanded ? 260 : 150)
     this.draw()
   }
   sync() {
@@ -92,7 +93,7 @@ export class Timeline {
     for (const o of ed.nodes()) if (['sound', 'vfx'].includes(rb(o).kind) && !nodes.includes(o)) nodes.push(o)
     return nodes.map(n => ({ node: n, label: n.name }))
   }
-  get ch() { return this.wrap.clientHeight >= 90 ? (matchMedia('(max-width: 820px)').matches ? 84 : 120) : 0 }
+  get ch() { return this.wrap.clientHeight >= 90 ? (matchMedia(MOBILE_MQ).matches ? 84 : 120) : 0 }
   fx(f) { return this._ch + (f - this.view.f0) * this.view.ppf }
   xf(x) { return (x - this._ch) / this.view.ppf + this.view.f0 }
 

@@ -11,6 +11,8 @@
 - Navigation gizmo (tap an axis to snap, drag to orbit), numpad-style views, orthographic toggle, frame selected
 - Wireframe / Solid / Material / Rendered viewport shading, selection outlines
 - Touch first: one finger orbits, two fingers pan/zoom, long-press for context menus, bottom-sheet panels and a mobile action bar on small screens
+- Phone landscape layout: icon rail on the right, no top bar, side-sliding panels and a slim timeline so the viewport gets the space
+- Easy to learn: 6 interactive lessons that highlight the next button and move on when you have done the step, context hints, rich tooltips and a visual Add gallery
 - Blender keyboard shortcuts on desktop (G/R/S, Tab, Ctrl+Z, I, Shift+A, numpad, …)
 
 **Modeling**
@@ -18,24 +20,30 @@
 - Edit Mode: vertex and face select, extrude, inset, merge, fill, flip, duplicate, subdivide, select linked/all/invert
 - Non-destructive modifier stack: Subdivision Surface, Mirror, Array, Solidify, Smooth, Displace, Twist, Taper, Inflate, Decimate
 - PBR materials (color, roughness, metalness, emission, opacity, wireframe, flat shading)
+- Textures: 22 procedural tileable textures (bricks, planks, grass, marble, diamond plate, lava, camo…) or your own image/decal, with tiling, bump and box/model UV mapping
+- Roblox material types (Plastic, SmoothPlastic, Neon, Wood, Brick, Metal, Glass, ForceField…) that export to Roblox
+- Prefabs: tree, pine tree, rock, house, crate, chest, coin, sword, street lamp, campfire, torch, fence, table, chair, spawn pad, obby, car
+- VFX: particle effects with 15 presets (fire, smoke, sparkles, magic, explosion, rain, snow, confetti, portal, lightning…) and full control over rate, burst, lifetime, speed, gravity, swirl, size, colors and shape
+- SFX: 24 built-in generated sound effects (no downloads) plus audio import; sounds sit on the timeline as draggable clips, play back with the animation, are mixed into video renders and can be saved as WAV
 - Parenting, duplicate, join, apply transform, unlimited-ish undo (64 steps)
 
 **Roblox R6 rigs & animation**
 - Add an R6 rig in one tap, or import one from `.rbxm` / `.rbxmx` (part sizes and colors are kept; KeyframeSequences are loaded as animation)
 - Pose Mode with joint-correct Motor6D math, pose presets (Idle, Walk, Run, Jump, Wave, Dance, Sit, Punch, T-Pose), mirror pose
 - Dope sheet with key selection, dragging, easing (linear, smooth, in, out, step, bounce, elastic, back), auto-keying, playback
-- Export to Roblox as a `KeyframeSequence` (`.rbxmx`), a rig model with Motor6Ds, or a Lua script that builds the animation
+- Export to Roblox as a binary `.rbxm` model with the animation inside (rig + Humanoid + Animator + AnimSaves KeyframeSequence), a `KeyframeSequence` (`.rbxmx`) or a Lua script that builds the animation
+- Export the whole scene as a Roblox model (`.rbxm` or `.rbxmx`): parts with shapes, colors and materials, ParticleEmitters for VFX, PointLights/SpotLights and Sounds
 
 **Files**
 - Import: glTF/GLB, OBJ (+MTL), FBX, STL, PLY, Collada (DAE), RuBlender projects
 - Export: GLB (with baked animation), glTF, OBJ, STL, PLY, USDZ, project file (`.rublender`)
 - Projects auto-save locally (IndexedDB); recent files on the splash screen
-- Render still images and animations (WebM video)
+- Render still images and animations (MP4/WebM video, with sound effects mixed in)
 - On Android/iOS, files are saved to Documents/RuBlender and offered through the share sheet
 
 **AI over MCP**
 - Pair any MCP client (Claude, ChatGPT, Claude Code, …) with the editor through the RuBlender relay
-- The AI can inspect the scene, create objects, edit materials and modifiers, build custom meshes, spawn and pose R6 rigs, keyframe animation, change the world/timeline/view and take screenshots
+- The AI can inspect the scene, create objects, edit materials, textures and modifiers, build custom meshes, spawn and pose R6 rigs, keyframe animation, add prefabs, create and tune VFX, place or design SFX (custom synth layers), export to Roblox, change the world/timeline/view and take screenshots
 - Batches of up to 500 operations run as a single undoable step and roll back on failure
 - "Ask" mode lets you approve every AI action; an activity log shows what was done
 

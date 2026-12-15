@@ -301,7 +301,7 @@ dialog.splash { width: min(720px, calc(100vw - 16px)) }
 /* ---------- mobile ---------- */
 .mobilebar { display: none }
 .sheet-close { display: none }
-@media (max-width: 820px) {
+@media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
   #app { grid-template-rows: auto 1fr auto auto }
   .menubar, .workspaces, .statusbar .stats-wide { display: none }
   .topbar .mobmenu { display: inline-grid !important }
@@ -352,3 +352,87 @@ dialog.splash { width: min(720px, calc(100vw - 16px)) }
 .pair > * { flex: 1; min-width: 0 }
 .pair input.color { height: 26px }
 .btn.accent { background: var(--accent, #2f7bff); color: #fff }
+
+/* ---------- phone landscape: icon rail on the right, no top bar, slim timeline ---------- */
+.only-land { display: none !important }
+@media (max-height: 520px) and (orientation: landscape) {
+  #app { grid-template-rows: 1fr auto !important; grid-template-columns: minmax(0, 1fr) calc(58px + var(--safe-r)); padding-right: 0; gap: 2px }
+  #app > .topbar, #app > .statusbar, #app > .split-tl { display: none !important }
+  #app > .workarea { grid-area: 1 / 1 } #app > .timeline { grid-area: 2 / 1 }
+  .only-land { display: inline-grid !important } .hsep.only-land { display: block !important }
+  .hide-land { display: none !important }
+  #app > .mobilebar { grid-area: 1 / 2 / 3 / 3; flex-direction: column; justify-content: center; padding: 4px calc(3px + var(--safe-r)) calc(4px + var(--safe-b)) 3px; gap: 4px; overflow-y: auto; scrollbar-width: none }
+  .mobilebar button { flex: none; padding: 6px 0; font-size: 9.5px }
+  .mobilebar .ico { width: 20px; height: 20px }
+  .ahdr { height: 36px }
+  .ahdr .ibtn { width: 34px; height: 32px }
+  .seg > button { height: 28px; min-width: 32px } .dd { height: 28px }
+  .vp-info { top: 4px; font-size: 10.5px; line-height: 1.35 }
+  .toolbar { top: 4px; left: 4px; padding: 2px } .toolbar .ibtn { width: 36px; height: 36px }
+  .navgizmo { transform: scale(.7) }
+  .navbtns { top: 62px; right: 10px; gap: 3px } .navbtns .ibtn { width: 34px; height: 34px }
+  .quickbar { bottom: 6px; padding: 3px } .quickbar .btn { height: 30px }
+  .timeline .ahdr { height: 38px }
+  .timeline .tlcanvas { height: 0 !important; display: none } .timeline.expanded .tlcanvas { display: block; height: 96px !important }
+  .sidebar { left: auto !important; top: 0; bottom: 0 !important; right: 0 !important; width: min(380px, 56vw); height: auto !important; border-radius: 14px 0 0 14px !important; padding: 8px 4px calc(6px + var(--safe-b)) 4px !important; transform: translateX(105%) !important; box-shadow: -10px 0 40px #000b !important }
+  .sidebar.show { transform: none !important }
+  .sidebar::before { display: none }
+  .menu { max-height: calc(100dvh - 16px) }
+  .splash-hero { height: 96px !important } .splash-hero .art { height: 100% }
+  .splash-cols { grid-template-columns: 1fr 1fr !important }
+}
+
+/* ---------- learn: lessons, coach marks, hints, tooltips ---------- */
+.learnbtn { display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px 0 8px; margin-right: 6px; border-radius: 13px; border: 0; background: linear-gradient(135deg, #2f7bff, #6a5cff); color: #fff; font-weight: 600; box-shadow: 0 2px 10px #2f7bff55 }
+.learnbtn:hover { filter: brightness(1.1) } .learnbtn .ico { width: 15px; height: 15px }
+@media (pointer: coarse) { .learnbtn { height: 32px; border-radius: 16px } }
+@media (max-width: 560px) { .learnbtn .ll { display: none } .learnbtn { padding: 0 8px } }
+.slink.hot { background: linear-gradient(135deg, #2f7bff33, #6a5cff33); box-shadow: inset 0 0 0 1px #4a7bff88 }
+.lessons { display: flex; flex-direction: column; gap: 6px; margin-top: 10px }
+.lesson { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid #3a3a3a; background: #2a2a2a; color: var(--text); text-align: left }
+.lesson:hover { border-color: #4a7bff; background: #2d3240 }
+.lesson .lnum { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #3a3a3a; font-weight: 700; font-size: 12px; flex: none }
+.lesson.done .lnum { background: #2fbf6b; color: #fff } .lesson .lnum .ico { width: 14px; height: 14px }
+.lesson .lico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, #2f7bff, #6a5cff); color: #fff; flex: none }
+.lesson .ltxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px } .lesson .ltxt small { color: var(--dim) }
+.lesson .lmin { color: var(--dim); font-size: 11px; white-space: nowrap }
+.lprog { height: 6px; border-radius: 3px; background: #333; overflow: hidden; margin: 8px 0 3px } .lprog > div { height: 100%; background: linear-gradient(90deg, #2fbf6b, #2f9bff) }
+.coach { position: fixed; z-index: 900; top: calc(var(--safe-t) + 84px); left: 50%; transform: translateX(-50%); width: min(430px, calc(100vw - 20px)); background: #1d2433f2; border: 1px solid #4a7bff88; border-radius: 12px; box-shadow: 0 12px 40px #000b, 0 0 0 4px #2f7bff22; backdrop-filter: blur(10px); animation: pop .15s ease-out; color: #eef2ff }
+.coach .chead { display: flex; align-items: center; gap: 7px; padding: 6px 6px 6px 10px; border-bottom: 1px solid #ffffff14 }
+.coach.min .chead { border: 0 }
+.coach .chead .cstep { color: #9fb6ff; font-size: 11.5px }
+.coach .cbody { padding: 8px 12px 10px }
+.coach .ctext { margin: 2px 0 4px; font-size: 14px; font-weight: 500; line-height: 1.4 }
+.coach .ctip { margin: 0 0 6px; color: #b7c3e0; font-size: 12px }
+.coach .cbtns { display: flex; gap: 6px; align-items: center; margin-top: 6px }
+.coach .cdots { display: flex; gap: 4px; margin-bottom: 6px } .coach .cdots i { height: 4px; flex: 1; border-radius: 2px; background: #ffffff22 } .coach .cdots i.ok { background: #2fbf6b } .coach .cdots i.on { background: #4a8bff }
+.coach-ring { position: fixed; z-index: 899; pointer-events: none; border-radius: 10px; border: 2px solid #4a9bff; box-shadow: 0 0 0 4px #4a9bff44, 0 0 24px #4a9bffaa; animation: ringpulse 1.1s ease-in-out infinite; display: none; transition: left .2s, top .2s, width .2s, height .2s }
+@keyframes ringpulse { 50% { box-shadow: 0 0 0 9px #4a9bff22, 0 0 30px #4a9bffdd } }
+@media (max-height: 520px) and (orientation: landscape) { .coach { top: 42px; left: auto; right: 66px; transform: none; width: min(340px, 46vw) } .coach .ctext { font-size: 12.5px; margin: 0 } .coach .cbody { padding: 6px 10px 8px } .coach .btn { height: 28px; padding: 0 10px } .coach .chead .ibtn { width: 28px; height: 26px } .coach .chead { padding: 3px 4px 3px 10px } }
+.hintbar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 7px; max-width: min(620px, calc(100% - 120px)); padding: 5px 6px 5px 10px; border-radius: 16px; background: #1e1e1ed9; color: #dcdcdc; font-size: 12px; backdrop-filter: blur(6px); box-shadow: 0 3px 12px #0006; pointer-events: auto }
+.hintbar .ico { width: 15px; height: 15px; color: #ffd166; flex: none }
+.hintbar .ht { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.hintbar button { border: 0; background: none; color: #999; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; flex: none } .hintbar button:hover { background: #ffffff18; color: #fff }
+.hintbar button .ico { width: 13px; height: 13px; color: inherit }
+@media (max-width: 820px) { .hintbar { max-width: calc(100% - 20px); font-size: 11px; padding: 3px 4px 3px 9px } }
+body.in-lesson .hintbar { display: none !important }
+@media (pointer: coarse) and (max-width: 820px) { .coach { top: calc(var(--safe-t) + 96px) } .coach .ctext { font-size: 13px } .coach .ctip { font-size: 11.5px } .coach .btn { height: 30px; padding: 0 10px } .coach .chead .ibtn { width: 30px; height: 28px } }
+@media (max-height: 520px) and (orientation: landscape) { .hintbar { bottom: 6px; font-size: 11px; max-width: calc(100% - 110px) } }
+.rtip { position: fixed; z-index: 2000; pointer-events: none; max-width: 260px; padding: 6px 9px; border-radius: 7px; background: #111e; border: 1px solid #444; box-shadow: 0 6px 18px #000a; opacity: 0; transition: opacity .12s; font-size: 12px; left: -999px; top: -999px }
+.rtip.show { opacity: 1 }
+.rtip .rt { display: flex; align-items: center; gap: 8px; justify-content: space-between } .rtip b { font-weight: 600 }
+.rtip kbd { font: 600 10.5px/1 system-ui; padding: 3px 5px; border-radius: 4px; background: #333; border: 1px solid #555; color: #ddd }
+.rtip .rd { color: #aaa; margin-top: 3px; line-height: 1.35 }
+/* ---------- add gallery ---------- */
+dialog.addgal { width: min(640px, 96vw) }
+.addgal .mbody { padding-top: 6px }
+.gtabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; position: sticky; top: 0 }
+.gtabs button { border: 0; border-radius: 16px; padding: 6px 14px; background: #333; color: var(--dim); font-weight: 600; white-space: nowrap }
+.gtabs button.on { background: var(--accent); color: #fff }
+.ggrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-height: min(60dvh, 460px); overflow-y: auto; padding: 2px }
+.gtile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 9px; border-radius: 12px; border: 1px solid #3a3a3a; background: #2a2a2a; color: var(--text); min-width: 0 }
+.gtile:hover, .gtile:active { border-color: #4a7bff; background: #2d3240; transform: translateY(-1px) }
+.gtile .gi { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #3a3a3a; box-shadow: inset 0 -6px 12px #0005, 0 3px 10px #0004 }
+.gtile .gi .ico { width: 24px; height: 24px }
+.gtile .gl { font-size: 11.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+@media (max-height: 520px) and (orientation: landscape) { dialog.addgal { width: min(720px, 86vw) } .ggrid { max-height: 58dvh; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) } .gtile { padding: 8px 4px 6px } .gtile .gi { width: 38px; height: 38px } }
