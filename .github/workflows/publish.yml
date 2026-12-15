@@ -7,8 +7,6 @@ on:
 permissions:
   contents: write
   actions: read
-  pages: write
-  id-token: write
 jobs:
   release:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
@@ -27,16 +25,3 @@ jobs:
           gh release create "mobile-${GITHUB_RUN_ID}" release/* --title "RuBlender mobile build" --notes "Android debug APK and unsigned iOS IPA." --latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  website:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: website
-      - uses: actions/deploy-pages@v4
-        id: deployment

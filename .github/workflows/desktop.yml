@@ -3,8 +3,9 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'src.js'
-      - 'style.css'
+      - 'src/**'
+      - 'index.html'
+      - 'vite.config.js'
       - 'desktop/**'
       - '.github/workflows/desktop.yml'
 jobs:
@@ -27,7 +28,7 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm install --save-dev electron@39 electron-builder@26
-      - run: npm pkg set main=desktop/main.cjs version=0.1.1-3 productName=RuBlender
+      - run: npm pkg set main=desktop/main.cjs version=1.0.0 productName=RuBlender
       - run: npx vite build --base=./
       - run: npx electron-builder ${{ matrix.target }} --publish never --config desktop/builder.json
         env:
