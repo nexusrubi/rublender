@@ -8,7 +8,7 @@
 //   RELEASE_SHA          commit the release was built from; used to avoid
 //                        announcing the same build twice
 //   UPDATED              comma list of what was rebuilt: mobile, pc
-//   DISCORD_ROLE_ID      optional role to ping with the announcement
+//   NOTES                optional "what's new" text that replaces the commit list
 //   FORCE                "true" to post even if this build was already announced
 
 const {
@@ -18,7 +18,7 @@ const {
   RELEASE_TAG = 'latest',
   RELEASE_SHA = '',
   UPDATED = '',
-  DISCORD_ROLE_ID = '',
+  NOTES = '',
   FORCE = 'false',
 } = process.env;
 
@@ -63,27 +63,44 @@ const assets = release.assets
   .map((a) => `${platform(a.name)} · [${a.name}](${a.browser_download_url}) (${size(a.size)})`)
   .join('\n');
 
-// What was added: the commits since the last build announced on Discord.
-let changes = '';
+// What was added: the commits since the last build announced on Discord,
+// leaving out ones that only touch the website, workflows or this bot, since
+// those don't change the APK, IPA or PC downloads.
+const NOT_IN_APP = [/^\.github\//, /^docs\//, /^README\.md$/, /^\.gitignore$/, /^scripts\/discord-release\.mjs$/];
+let changes = NOTES.trim();
 const prevSha = body.match(MARKER_SHA)?.[1];
-if (RELEASE_SHA) {
-  const range = prevSha && prevSha !== RELEASE_SHA ? `${prevSha}...${RELEASE_SHA}` : null;
-  const url = range ? `${api}/compare/${range}` : `${api}/commits/${RELEASE_SHA}`;
-  const r = await fetch(url, { headers });
-  if (r.ok) {
-    const data = await r.json();
-    const commits = (range ? data.commits : [data]).filter((c) => c.parents.length < 2).reverse();
-    const lines = commits.map((c) => `• ${clip(c.commit.message.split('\n')[0], 150)} ([${c.sha.slice(0, 7)}](${c.html_url}))`);
-    const shown = [];
-    for (const line of lines) {
-      if ([...shown, line].join('\n').length > 3200) break;
-      shown.push(line);
-    }
-    if (shown.length < lines.length) shown.push(`…and ${lines.length - shown.length} more`);
-    changes = shown.join('\n');
+if (!changes && RELEASE_SHA) {
+  let commits = [];
+  if (prevSha && prevSha !== RELEASE_SHA) {
+    const r = await fetch(`${api}/compare/${prevSha}...${RELEASE_SHA}`, { headers });
+    if (r.ok) commits = (await r.json()).commits;
+    else console.warn(`Could not list changes: ${r.status}`);
   } else {
-    console.warn(`Could not list changes: ${r.status}`);
+    commits = [{ sha: RELEASE_SHA, parents: [] }];
   }
+  const lines = [];
+  for (const c of commits.filter((c) => c.parents.length < 2).slice(-40)) {
+    const r = await fetch(`${api}/commits/${c.sha}`, { headers });
+    if (!r.ok) continue;
+    const full = await r.json();
+    if (full.parents.length > 1) continue;
+    if (full.files.length && full.files.every((f) => NOT_IN_APP.some((re) => re.test(f.filename)))) continue;
+    lines.unshift(`• ${clip(full.commit.message.split('\n')[0], 200)}`);
+  }
+  const shown = [];
+  for (const line of lines) {
+    if ([...shown, line].join('\n').length > 3200) break;
+    shown.push(line);
+  }
+  if (shown.length < lines.length) shown.push(`…and ${lines.length - shown.length} more`);
+  changes = shown.join('\n');
+}
+
+// Don't ping everyone when nothing in the app changed (for example a website
+// or README edit that still triggered a rebuild).
+if (!changes && FORCE !== 'true') {
+  console.log('No changes to the app since the last announcement. Skipping.');
+  process.exit(0);
 }
 
 const updatedLabels = UPDATED.split(',').filter(Boolean).map((u) =>
@@ -115,8 +132,8 @@ const post = await fetch(`${DISCORD_WEBHOOK_URL}?wait=true`, {
   body: JSON.stringify({
     username: 'RuBlender Releases',
     avatar_url: embed.thumbnail.url,
-    content: `${DISCORD_ROLE_ID ? `<@&${DISCORD_ROLE_ID}> ` : ''}RuBlender downloads have been updated!`,
-    allowed_mentions: { roles: DISCORD_ROLE_ID ? [DISCORD_ROLE_ID] : [] },
+    content: '@everyone RuBlender downloads have been updated!',
+    allowed_mentions: { parse: ['everyone'] },
     embeds: [embed],
   }),
 });
