@@ -276,9 +276,8 @@ function meshPart(m) {
   const exact = d.prim && EXACT[d.prim.type] && !d.mods?.length &&
     (d.prim.type !== 'UV Sphere' || (Math.abs(s.x - s.y) < 1e-3 && Math.abs(s.y - s.z) < 1e-3)) &&
     (d.prim.type !== 'Cylinder' || Math.abs(s.x - s.z) < 1e-3)
-  const tris = triCount(m.geometry)
-  if (!exact && tris > 0 && tris <= MAX_TRIS) return triangleModel(m, look)
-  // simple shapes (or huge meshes) become one part
+  if (!exact && triCount(m.geometry) > 0) return triangleModel(m, look)
+  // simple shapes become one part
   const g = m.geometry; g.computeBoundingBox()
   const bb = g.boundingBox, center = bb.getCenter(new T.Vector3()), size = bb.getSize(new T.Vector3())
   size.multiply(new T.Vector3(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)))
@@ -292,9 +291,46 @@ function meshPart(m) {
 
 function triCount(g) { return (g.index ? g.index.count : g.getAttribute('position')?.count || 0) / 3 }
 
+// Keep dense meshes within the wedge budget by merging nearby vertices.
+// Average each cell's original positions so the surface stays off the grid.
+function reduceForRoblox(g) {
+  const pos = g.getAttribute('position'), bounds = new T.Box3().setFromBufferAttribute(pos)
+  const size = bounds.getSize(new T.Vector3()), p = new T.Vector3()
+  for (let steps = 64; steps >= 1; steps = Math.floor(steps * 0.8)) {
+    const cells = new Map(), ids = new Uint32Array(pos.count), vertices = []
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i)
+      const x = Math.round(steps * (p.x - bounds.min.x) / (size.x || 1))
+      const y = Math.round(steps * (p.y - bounds.min.y) / (size.y || 1))
+      const z = Math.round(steps * (p.z - bounds.min.z) / (size.z || 1))
+      const key = (x * (steps + 1) + y) * (steps + 1) + z
+      if (!cells.has(key)) cells.set(key, vertices.push({ sum: new T.Vector3(), count: 0 }) - 1)
+      const id = cells.get(key)
+      ids[i] = id
+      vertices[id].sum.add(p)
+      vertices[id].count++
+    }
+    const faces = [], seen = new Set()
+    const at = i => ids[g.index ? g.index.getX(i) : i]
+    for (let i = 0; i < (g.index?.count ?? pos.count); i += 3) {
+      const a = at(i), b = at(i + 1), c = at(i + 2)
+      if (a === b || b === c || a === c) continue
+      const key = [a, b, c].sort().join(',')
+      if (seen.has(key)) continue
+      seen.add(key)
+      faces.push(a, b, c)
+      if (seen.size > MAX_TRIS) break
+    }
+    if (seen.size && seen.size <= MAX_TRIS)
+      return new T.BufferGeometry().setFromPoints(vertices.map(v => v.sum.divideScalar(v.count))).setIndex(faces)
+  }
+  throw Error('Could not simplify this mesh for Roblox. Reduce its triangle count and try again.')
+}
+
 /** Rebuild an arbitrary mesh in Roblox: every triangle = 2 thin WedgeParts, grouped in a Model. */
 function triangleModel(m, look) {
-  const g = m.geometry, pos = g.getAttribute('position'), idx = g.index
+  const g = triCount(m.geometry) > MAX_TRIS ? reduceForRoblox(m.geometry) : m.geometry
+  const pos = g.getAttribute('position'), idx = g.index
   const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3()
   const parts = []
   const n = triCount(g)
@@ -308,12 +344,12 @@ function triangleModel(m, look) {
   return new Inst('Model', { Name: P.string(m.name) }, parts)
 }
 
-const THICK = 0.05
+const THICK = 0.001
 /** Classic two-wedge triangle (longest edge split by the foot of the opposite corner). */
 function triangleWedges(a, b, c) {
   let ab = b.clone().sub(a), ac = c.clone().sub(a), bc = c.clone().sub(b)
   const abd = ab.dot(ab), acd = ac.dot(ac), bcd = bc.dot(bc)
-  if (abd > acd && abd > bcd) [c, a] = [a, c]
+  if (abd >= acd && abd > bcd) [c, a] = [a, c]
   else if (acd > bcd && acd > abd) [a, b] = [b, a]
   ab = b.clone().sub(a); ac = c.clone().sub(a); bc = c.clone().sub(b)
   const right = ac.clone().cross(ab)
