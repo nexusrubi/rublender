@@ -377,6 +377,9 @@ export class App {
           { label: 'Selection only (.glb)', disabled: !has, action: () => this.exportAs('glb', { selectedOnly: true }) },
           '-',
           { heading: 'Roblox' },
+          { label: 'RuStudio · Smooth Model (.rbxm)', icon: 'sphere', action: () => this.exportRoblox('smooth') },
+          { label: 'RuStudio · Place (.rbxl)', action: () => this.exportRoblox('rbxl') },
+          { label: 'RuStudio · XML Place (.rbxlx)', action: () => this.exportRoblox('rbxlx') },
           { label: 'R6 Rig + Animation (.rbxm)', icon: 'rig', action: () => this.exportRoblox('rbxm') },
           { label: 'Smooth Meshes (.glb)', icon: 'sphere', action: () => this.exportAs('glb', { robloxSmooth: true, lights: false }) },
           { label: 'Whole Scene as Parts (.rbxm)', icon: 'cube', action: () => this.exportRoblox('scene') },
@@ -819,6 +822,7 @@ export class App {
         h('div', { style: { height: '4px' } }),
         h('button.btn.full.primary', { onclick: () => this.exportRoblox('rbxm', rig) }, h('span', { html: icon('export') }), 'Export Rig + Animation (.rbxm)'),
         h('div.brow', h('button.btn', { onclick: () => this.exportRoblox('anim', rig) }, 'Animation .rbxmx'), h('button.btn', { onclick: () => this.exportRoblox('lua', rig) }, 'Lua Script')),
+        h('button.btn.full', { onclick: () => this.exportRoblox('smooth') }, 'RuStudio · Smooth Model (.rbxm)'),
         h('button.btn.full', { onclick: () => this.exportAs('glb', { robloxSmooth: true, lights: false }) }, 'Smooth Meshes (.glb)'),
         h('button.btn.full', { onclick: () => this.exportRoblox('scene') }, 'Whole Scene as Parts (.rbxm)'),
         h('p.hint', 'In Roblox Studio: Animation Editor ▸ ⋯ ▸ Import ▸ From File, then pick the .rbxmx. ', h('a', { href: '#', onclick: e => { e.preventDefault(); this.r6Help() } }, 'Full guide')),
@@ -967,13 +971,14 @@ export class App {
   async exportRoblox(kind, rig = this.activeRig()) {
     this._exports = (this._exports || 0) + 1
     const bin = (data, file) => deliver(new Blob([data], { type: 'application/octet-stream' }), file)
-    if (kind === 'scene' || kind === 'scene-xml') {
-      const name = (this.ed.projectName || 'RuBlender').replace(/[^\w-]+/g, '_')
+    if (['scene', 'scene-xml', 'smooth', 'rbxl', 'rbxlx'].includes(kind)) {
+      const place = kind === 'rbxl' || kind === 'rbxlx'
+      const format = place ? kind : kind === 'scene-xml' ? 'rbxmx' : 'rbxm'
+      const file = (this.ed.projectName || 'RuBlender').replace(/[^\w-]+/g, '_') + (kind === 'smooth' ? '-smooth' : '') + '.' + format
       try {
-        const xml = kind === 'scene-xml'
-        const data = exportRoblox(this.ed, { format: xml ? 'rbxmx' : 'rbxm', name: this.ed.projectName })
-        const r = xml ? await deliverText(data, name + '.rbxmx', 'application/xml') : await bin(data, name + '.rbxm')
-        toast(`Roblox model exported → ${r?.where || name}. In Studio: right-click Workspace ▸ Insert from File.`, 'ok', 5000)
+        const data = exportRoblox(this.ed, { format, smooth: place || kind === 'smooth' })
+        const r = format.endsWith('x') ? await deliverText(data, file, 'application/xml') : await bin(data, file)
+        toast(`Exported ${r?.where || file}. ${place ? 'Open as a place.' : 'Insert as a model.'}`, 'ok', 5000)
       } catch (e) { console.error(e); toast(e.message, 'error', 4500) }
       return
     }
