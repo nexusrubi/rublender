@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { R6, R6_PARTS, rigBones, boneDelta, boneToRoblox, robloxToBone, setBoneFromDelta } from './r6.js'
 import { rb, sampleKeys } from '../core/editor.js'
+import { Inst, P, toRbxmx, toRbxm, rigid, part } from './rbx.js'
 
 // ======================= IMPORT =======================
 
@@ -153,7 +154,6 @@ export function applyAnimation(ed, rig, anim, startFrame = ed.start) {
 
 const EASE_TO_STYLE = { linear: [0, 0], step: [1, 0], elastic: [2, 1], smooth: [3, 2], in: [3, 0], out: [3, 1], bounce: [4, 1], back: [3, 1] }
 const n = v => (Math.abs(v) < 1e-9 ? 0 : +v.toFixed(6))
-const esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c])
 
 /** Collect per-frame Roblox joint transforms for every keyed frame of the rig. */
 export function collectRigFrames(ed, rig) {
@@ -176,33 +176,22 @@ export function collectRigFrames(ed, rig) {
   })
 }
 
-function cframeXml(m) {
-  const e = m.elements
-  return `<CoordinateFrame name="CFrame"><X>${n(e[12])}</X><Y>${n(e[13])}</Y><Z>${n(e[14])}</Z><R00>${n(e[0])}</R00><R01>${n(e[4])}</R01><R02>${n(e[8])}</R02><R10>${n(e[1])}</R10><R11>${n(e[5])}</R11><R12>${n(e[9])}</R12><R20>${n(e[2])}</R20><R21>${n(e[6])}</R21><R22>${n(e[10])}</R22></CoordinateFrame>`
+/** KeyframeSequence instance for the rig's animation. */
+export function keyframeSequenceInst(ed, rig, { name = 'RuBlenderAnimation', loop = true, priority = 2 } = {}) {
+  const frames = collectRigFrames(ed, rig)
+  const pose = (pname, m, ease, kids = []) => {
+    const [style, dir] = EASE_TO_STYLE[ease] || EASE_TO_STYLE.smooth
+    return new Inst('Pose', { Name: P.string(pname), CFrame: P.cframe(m), EasingDirection: P.token(dir), EasingStyle: P.token(style), Weight: P.float(1) }, kids)
+  }
+  return new Inst('KeyframeSequence', { Name: P.string(name), Loop: P.bool(loop), Priority: P.token(priority) }, frames.map(fr => {
+    const limbs = R6_PARTS.filter(p => p !== 'Torso').map(p => pose(p, fr.poses[p].m, fr.poses[p].ease))
+    const torso = pose('Torso', fr.poses.Torso.m, fr.poses.Torso.ease, limbs)
+    return new Inst('Keyframe', { Name: P.string('Keyframe'), Time: P.float(fr.time) }, [pose('HumanoidRootPart', new T.Matrix4(), 'linear', [torso])])
+  }))
 }
 
 /** Roblox Studio KeyframeSequence (.rbxmx) — import with Animation Editor ▸ Import ▸ From File. */
-export function exportKeyframeSequence(ed, rig, { name = 'RuBlenderAnimation', loop = true, priority = 2 } = {}) {
-  const frames = collectRigFrames(ed, rig)
-  let ref = 0
-  const R = () => 'RBX' + (ref++).toString(16).toUpperCase().padStart(8, '0')
-  const pose = (pname, m, ease, kids = '') => {
-    const [style, dir] = EASE_TO_STYLE[ease] || EASE_TO_STYLE.smooth
-    return `<Item class="Pose" referent="${R()}"><Properties>${cframeXml(m)}<token name="EasingDirection">${dir}</token><token name="EasingStyle">${style}</token><string name="Name">${esc(pname)}</string><float name="Weight">1</float></Properties>${kids}</Item>`
-  }
-  const kfs = frames.map(fr => {
-    const limbs = R6_PARTS.filter(p => p !== 'Torso').map(p => pose(p, fr.poses[p].m, fr.poses[p].ease)).join('')
-    const torso = pose('Torso', fr.poses.Torso.m, fr.poses.Torso.ease, limbs)
-    const root = pose('HumanoidRootPart', new T.Matrix4(), 'linear', torso)
-    return `<Item class="Keyframe" referent="${R()}"><Properties><string name="Name">Keyframe</string><float name="Time">${n(fr.time)}</float></Properties>${root}</Item>`
-  }).join('\n')
-  return `<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
-<External>null</External><External>nil</External>
-<Item class="KeyframeSequence" referent="${R()}"><Properties><bool name="Loop">${loop}</bool><token name="Priority">${priority}</token><string name="Name">${esc(name)}</string></Properties>
-${kfs}
-</Item>
-</roblox>`
-}
+export function exportKeyframeSequence(ed, rig, opts = {}) { return toRbxmx([keyframeSequenceInst(ed, rig, opts)]) }
 
 /** Lua for the Studio command bar that builds the same KeyframeSequence in ServerStorage. */
 export function exportLuaScript(ed, rig, { name = 'RuBlenderAnimation', loop = true } = {}) {
@@ -229,38 +218,121 @@ export function exportLuaScript(ed, rig, { name = 'RuBlenderAnimation', loop = t
   return L.join('\n')
 }
 
-/** R6 rig model as .rbxmx (6 parts + Motor6D joints + Humanoid) so a rig made here can be opened in Studio. */
-export function exportRigModel(rig) {
+/** R6 rig model (6 parts + Motor6Ds + Humanoid), placed where the rig stands, optionally with its animation in AnimSaves. */
+export function rigModelInst(ed, rig, { animation = true, worldSpace = true } = {}) {
   const bones = rigBones(rig)
-  let ref = 0
-  const R = () => 'RBX' + (ref++).toString(16).toUpperCase().padStart(8, '0')
-  const refs = { HumanoidRootPart: R() }
-  for (const p of R6_PARTS) refs[p] = R()
-  const world = {}
-  // rest-pose world CFrames (rig space)
-  world.HumanoidRootPart = new T.Matrix4().makeTranslation(0, 3, 0)
-  for (const p of R6_PARTS) { const d = R6[p]; let piv = new T.Vector3(...d.pivot); if (d.parent) piv.add(new T.Vector3(...R6[d.parent].pivot)); const off = new T.Vector3(...d.offset); world[p] = new T.Matrix4().makeTranslation(piv.x + off.x, piv.y + off.y, piv.z + off.z) }
-  const cfx = (nm, m) => { const e = m.elements; return `<CoordinateFrame name="${nm}"><X>${n(e[12])}</X><Y>${n(e[13])}</Y><Z>${n(e[14])}</Z><R00>${n(e[0])}</R00><R01>${n(e[4])}</R01><R02>${n(e[8])}</R02><R10>${n(e[1])}</R10><R11>${n(e[5])}</R11><R12>${n(e[9])}</R12><R20>${n(e[2])}</R20><R21>${n(e[6])}</R21><R22>${n(e[10])}</R22></CoordinateFrame>` }
-  const col = hex => (0xff000000 | new T.Color(hex).getHex()) >>> 0
-  const part = (name, size, color, transparency = 0, kids = '') => `<Item class="Part" referent="${refs[name]}"><Properties><bool name="Anchored">${name === 'HumanoidRootPart'}</bool><bool name="CanCollide">${name === 'HumanoidRootPart' || name === 'Torso'}</bool>${cfx('CFrame', world[name])}<Color3uint8 name="Color3uint8">${col(color)}</Color3uint8><string name="Name">${name}</string><float name="Transparency">${transparency}</float><Vector3 name="size"><X>${size[0]}</X><Y>${size[1]}</Y><Z>${size[2]}</Z></Vector3></Properties>${kids}</Item>`
-  const motor = (name, p0, p1, c0) => {
-    const c1 = new T.Matrix4().copy(world[p0]).multiply(c0).premultiply(new T.Matrix4().copy(world[p1]).invert())
-    return `<Item class="Motor6D" referent="${R()}"><Properties>${cfx('C0', c0)}${cfx('C1', c1)}<string name="Name">${name}</string><Ref name="Part0">${refs[p0]}</Ref><Ref name="Part1">${refs[p1]}</Ref></Properties></Item>`
-  }
+  rig.updateWorldMatrix(true, false)
+  const place = worldSpace ? rigid(rig.matrixWorld) : new T.Matrix4()
+  const local = {}
+  local.HumanoidRootPart = new T.Matrix4().makeTranslation(0, 3, 0)
+  for (const p of R6_PARTS) { const d = R6[p]; const piv = new T.Vector3(...d.pivot); if (d.parent) piv.add(new T.Vector3(...R6[d.parent].pivot)); const off = new T.Vector3(...d.offset); local[p] = new T.Matrix4().makeTranslation(piv.x + off.x, piv.y + off.y, piv.z + off.z) }
   const sizeOf = p => bones[p]?.userData.rb.bone.size || R6[p].size
   const colorOf = p => '#' + (bones[p]?.children.find(c => c.isMesh)?.material.color.getHexString() || '999999')
-  const torsoJoints = R6_PARTS.filter(p => p !== 'Torso').map(p => motor(R6[p].joint, 'Torso', p, R6[p].c0)).join('')
-  const headMesh = `<Item class="SpecialMesh" referent="${R()}"><Properties><token name="MeshType">0</token><string name="Name">Mesh</string><Vector3 name="Scale"><X>1.25</X><Y>1.25</Y><Z>1.25</Z></Vector3></Properties></Item>`
-  const body = [
-    part('HumanoidRootPart', [2, 2, 1], '#a3a2a5', 1, motor('RootJoint', 'HumanoidRootPart', 'Torso', R6.Torso.c0)),
-    part('Torso', sizeOf('Torso'), colorOf('Torso'), 0, torsoJoints),
-    part('Head', sizeOf('Head'), colorOf('Head'), 0, headMesh),
-    ...R6_PARTS.filter(p => p !== 'Torso' && p !== 'Head').map(p => part(p, sizeOf(p), colorOf(p))),
-  ].join('\n')
-  return `<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
-<Item class="Model" referent="${R()}"><Properties><string name="Name">${esc(rig.name)}</string><Ref name="PrimaryPart">${refs.HumanoidRootPart}</Ref></Properties>
-${body}
-<Item class="Humanoid" referent="${R()}"><Properties><string name="Name">Humanoid</string><token name="RigType">0</token></Properties><Item class="Animator" referent="${R()}"><Properties><string name="Name">Animator</string></Properties></Item></Item>
-</Item>
-</roblox>`
+  const parts = {}
+  parts.HumanoidRootPart = part('Part', { name: 'HumanoidRootPart', cframe: place.clone().multiply(local.HumanoidRootPart), size: [2, 2, 1], transparency: 1, anchored: true, canCollide: false })
+  for (const p of R6_PARTS) parts[p] = part('Part', { name: p, cframe: place.clone().multiply(local[p]), size: sizeOf(p), color: colorOf(p), material: 'SmoothPlastic', anchored: false, canCollide: p === 'Torso' || p === 'Head' })
+  const motor = (name, p0, p1, c0) => {
+    const c1 = local[p0].clone().multiply(c0).premultiply(local[p1].clone().invert())
+    return new Inst('Motor6D', { Name: P.string(name), C0: P.cframe(c0), C1: P.cframe(c1), Part0: P.ref(parts[p0]), Part1: P.ref(parts[p1]) })
+  }
+  parts.HumanoidRootPart.add(motor('RootJoint', 'HumanoidRootPart', 'Torso', R6.Torso.c0))
+  for (const p of R6_PARTS) if (p !== 'Torso') parts.Torso.add(motor(R6[p].joint, 'Torso', p, R6[p].c0))
+  parts.Head.add(new Inst('SpecialMesh', { Name: P.string('Mesh'), MeshType: P.token(0), Scale: P.vector3([1.25, 1.25, 1.25]) }))
+  parts.Head.add(new Inst('Decal', { Name: P.string('face'), Texture: P.content('rbxasset://textures/face.png'), Face: P.token(5) }))
+  const model = new Inst('Model', { Name: P.string(rig.name) }, [
+    parts.HumanoidRootPart, ...R6_PARTS.map(p => parts[p]),
+    new Inst('Humanoid', { Name: P.string('Humanoid'), RigType: P.token(0) }, [new Inst('Animator', { Name: P.string('Animator') })]),
+  ])
+  model.props.PrimaryPart = P.ref(parts.HumanoidRootPart)
+  if (animation && Object.values(bones).some(b => Object.keys(rb(b).keys).length)) {
+    model.add(new Inst('ObjectValue', { Name: P.string('AnimSaves'), Value: P.ref(null) }, [keyframeSequenceInst(ed, rig, { name: rig.name + ' Animation', loop: true })]))
+  }
+  return model
+}
+
+/** R6 rig model as .rbxmx so a rig made here can be opened in Studio. */
+export function exportRigModel(rig, ed) { return toRbxmx([rigModelInst(ed, rig, { animation: !!ed, worldSpace: false })]) }
+
+const SHAPE_OF = { Cube: 'Block', 'Rounded Cube': 'Block', Plane: 'Block', Grid: 'Block', 'UV Sphere': 'Ball', 'Ico Sphere': 'Ball', Cylinder: 'Cylinder', Wedge: 'Wedge' }
+function robloxMaterial(mat) {
+  if (mat?.userData?.rbxMaterial) return mat.userData.rbxMaterial
+  if (!mat) return 'Plastic'
+  if (mat.emissive && mat.emissiveIntensity > 0.5 && mat.emissive.getHex()) return 'Neon'
+  if (mat.transparent && mat.opacity < 0.9) return 'Glass'
+  if (mat.metalness > 0.6) return 'Metal'
+  return mat.roughness < 0.3 ? 'SmoothPlastic' : 'Plastic'
+}
+const PARTICLE_TEX = { circle: 'rbxasset://textures/particles/sparkles_main.dds', star: 'rbxasset://textures/particles/sparkles_main.dds', spark: 'rbxasset://textures/particles/fire_sparks_main.dds', flame: 'rbxasset://textures/particles/fire_main.dds', smoke: 'rbxasset://textures/particles/smoke_main.dds' }
+
+/** Roblox instances for one scene mesh (approximated by a Part / WedgePart). */
+function meshPart(m) {
+  m.updateWorldMatrix(true, false)
+  const g = m.geometry; g.computeBoundingBox()
+  const bb = g.boundingBox, center = bb.getCenter(new T.Vector3()), size = bb.getSize(new T.Vector3())
+  const s = new T.Vector3(); m.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), s)
+  size.multiply(new T.Vector3(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)))
+  const type = SHAPE_OF[rb(m).prim?.type] || 'Block'
+  let cf = rigid(m.matrixWorld, center), dims = size.toArray(), cls = 'Part', shape = 1
+  if (type === 'Ball') { const d = Math.max(...dims); dims = [d, d, d]; shape = 0 }
+  else if (type === 'Cylinder') { const d = Math.max(size.x, size.z); dims = [size.y, d, d]; shape = 2; cf = cf.multiply(new T.Matrix4().makeRotationZ(Math.PI / 2)) }
+  else if (type === 'Wedge') cls = 'WedgePart'
+  const mat = Array.isArray(m.material) ? m.material[0] : m.material
+  return part(cls, { name: m.name, cframe: cf, size: dims, shape, color: '#' + (mat?.color?.getHexString() || 'a3a2a5'), material: robloxMaterial(mat), transparency: mat?.transparent ? 1 - mat.opacity : 0, reflectance: mat?.metalness > 0.8 ? 0.2 : 0 })
+}
+
+function vfxPart(o) {
+  const v = rb(o).vfx
+  o.updateWorldMatrix(true, false)
+  const emitter = new Inst('ParticleEmitter', {
+    Name: P.string(o.name), Enabled: P.bool(v.enabled !== false), Rate: P.float(v.rate), Lifetime: P.numberRange(...v.lifetime), Speed: P.numberRange(...v.speed),
+    SpreadAngle: P.vector2(v.spread, v.spread), Acceleration: P.vector3([0, v.gravity, 0]), Drag: P.float(v.drag || 0),
+    Size: P.numberSeq([[0, v.size[0]], [1, v.size[1]]]), Transparency: P.numberSeq([[0, 1 - v.opacity[0]], [1, 1 - v.opacity[1]]]),
+    Color: P.colorSeq([[0, v.colors[0]], [1, v.colors[1]]]), LightEmission: P.float(v.additive ? 1 : 0), Texture: P.content(PARTICLE_TEX[v.shape] || PARTICLE_TEX.circle),
+    EmissionDirection: P.token(1), Rotation: P.numberRange(0, 360), RotSpeed: P.numberRange(-v.spin || 0, v.spin || 0), LockedToPart: P.bool(false), ZOffset: P.float(0),
+  })
+  const kids = [emitter]
+  if (v.light) kids.push(new Inst('PointLight', { Name: P.string('Glow'), Color: P.color3(v.colors[0]), Brightness: P.float(1.5), Range: P.float(8), Shadows: P.bool(false) }))
+  return part('Part', { name: o.name, cframe: rigid(o.matrixWorld), size: [0.4, 0.4, 0.4], transparency: 1, canCollide: false }, kids)
+}
+
+function lightPart(o) {
+  const L = rb(o).light
+  if (L.type === 'sun') return null
+  o.updateWorldMatrix(true, false)
+  const light = L.type === 'spot'
+    ? new Inst('SpotLight', { Name: P.string('Light'), Color: P.color3(L.color), Brightness: P.float(Math.min(10, L.intensity / 20)), Range: P.float(L.distance || 16), Angle: P.float(L.angle * 2), Face: P.token(5), Shadows: P.bool(!!L.shadow) })
+    : new Inst('PointLight', { Name: P.string('Light'), Color: P.color3(L.color), Brightness: P.float(Math.min(10, L.intensity / 20)), Range: P.float(L.distance || 16), Shadows: P.bool(!!L.shadow) })
+  return part('Part', { name: o.name, cframe: rigid(o.matrixWorld), size: [0.5, 0.5, 0.5], transparency: 1, canCollide: false }, [light])
+}
+
+/**
+ * Whole scene (or the given rigs) as Roblox instances: rigs with animation, meshes as Parts,
+ * lights, VFX as ParticleEmitters and sounds as Sound objects.
+ */
+export function sceneInst(ed, { only } = {}) {
+  const out = []
+  const visit = o => {
+    if (!o.visible) return
+    const d = rb(o)
+    if (d?.kind === 'rig') { out.push(rigModelInst(ed, o)); return }
+    if (d?.kind === 'mesh' && o.isMesh) out.push(meshPart(o))
+    else if (d?.kind === 'vfx') out.push(vfxPart(o))
+    else if (d?.kind === 'light') { const l = lightPart(o); if (l) out.push(l) }
+    else if (d?.kind === 'sound') out.push(new Inst('Sound', { Name: P.string(o.name), SoundId: P.content(''), Volume: P.float(d.sfx.volume ?? 0.5), PlaybackSpeed: P.float(d.sfx.pitch ?? 1), Looped: P.bool(!!d.sfx.loop) }))
+    for (const c of o.children) if (c.userData?.rb) visit(c)
+  }
+  for (const o of only || ed.world.children) if (o.userData?.rb) visit(o)
+  return out
+}
+
+/** Export rigs / scene as a Roblox model file. format: 'rbxm' (binary) or 'rbxmx' (XML). */
+export function exportRoblox(ed, { rig, format = 'rbxm', name } = {}) {
+  let roots
+  if (rig) roots = [rigModelInst(ed, rig)]
+  else {
+    const items = sceneInst(ed)
+    if (!items.length) throw Error('Nothing to export: the scene is empty.')
+    roots = [new Inst('Model', { Name: P.string(name || ed.projectName || 'RuBlender') }, items)]
+  }
+  return format === 'rbxmx' ? toRbxmx(roots) : toRbxm(roots)
 }

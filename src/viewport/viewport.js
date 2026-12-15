@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { updateVfx } from '../fx/vfx.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
@@ -134,6 +135,9 @@ export class Viewport {
       }
     }
     if (this.controls.enabled && this.controls.update()) this.dirty = true
+    // particle effects: loop live while editing, follow the timeline while playing / rendering
+    this._live = (this._live || 0) + dt
+    if (updateVfx(ed, { live: ed.playing || this.vfxTimeline ? undefined : this._live })) this.dirty = true
     if (this.ed.editMode?.active) this.ed.editMode.tick?.()
     if (!this.dirty) { this.drawNav(); return }
     this.dirty = false
@@ -168,7 +172,7 @@ export class Viewport {
       this.studio.parent !== cam && cam.add(this.studio)
     }
     const bg = ed.world.userData.env?.background || '#3a3a3a'
-    ed.scene.background = this.shading === 'rendered' || this.shading === 'material' ? (this._bgCol ??= new T.Color()).set(bg) : (this._bgVp ??= new T.Color()).set(this.shading === 'wire' ? '#2b2b2b' : '#3d3d3d')
+    ed.scene.background = this.shading === 'rendered' || this.shading === 'material' ? (this._bgCol ??= new T.Color()).set(bg) : (this._bgVp ??= new T.Color()).set(this.shading === 'wire' ? '#2b2b2b' : (this.solidBg || '#3d3d3d'))
     this.outline.enabled = this.overlays && this.outline.selectedObjects.length > 0 && this.shading !== 'wire' && ed.mode !== 'edit'
     if (this.outline.enabled) this.composer.render()
     else this.renderer.render(ed.scene, cam) // direct path: full-precision depth & MSAA, no post-processing needed

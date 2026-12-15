@@ -25,6 +25,7 @@ export async function showSplash(app) {
         h('h4', 'Recent Projects'),
         recent,
         h('h4', { style: { marginTop: '14px' } }, 'Get Started'),
+        h('button.slink.hot', { onclick: go(() => import('./learn.js').then(m => m.openLessons(app))) }, h('span', { html: icon('learn') }), h('div', 'Learn RuBlender', h('small', '6 short hands-on lessons — start here if you are new'))),
         h('button.slink', { onclick: go(() => app.guide()) }, h('span', { html: icon('help') }), h('div', 'Quick Start Guide', h('small', 'Touch controls, modeling & animation'))),
         h('button.slink', { onclick: go(() => import('./ai.js').then(m => m.openAIPanel(app))) }, h('span', { html: icon('ai') }), h('div', 'Connect an AI', h('small', 'Claude, ChatGPT & MCP clients build for you'))),
       )))

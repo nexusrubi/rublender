@@ -1,3 +1,4 @@
+import { MOBILE_MQ } from './mq.js'
 import { h, numField, ibtn, popupMenu, select } from './dom.js'
 import { icon } from './icons.js'
 import { rb, isNode, EASINGS } from '../core/editor.js'
@@ -46,7 +47,7 @@ export class Timeline {
   toggleExpanded() {
     this.expanded = !this.expanded
     this.el.classList.toggle('expanded', this.expanded)
-    if (!matchMedia('(max-width: 820px)').matches) this.app.setTimelineHeight(this.expanded ? 260 : 150)
+    if (!matchMedia(MOBILE_MQ).matches) this.app.setTimelineHeight(this.expanded ? 260 : 150)
     this.draw()
   }
   sync() {
@@ -88,9 +89,11 @@ export class Timeline {
       else nodes.push(o)
     }
     if (!nodes.length) nodes = ed.animatedNodes().slice(0, 30)
+    // sound + VFX clips always get their own track
+    for (const o of ed.nodes()) if (['sound', 'vfx'].includes(rb(o).kind) && !nodes.includes(o)) nodes.push(o)
     return nodes.map(n => ({ node: n, label: n.name }))
   }
-  get ch() { return this.wrap.clientHeight >= 90 ? (matchMedia('(max-width: 820px)').matches ? 84 : 120) : 0 }
+  get ch() { return this.wrap.clientHeight >= 90 ? (matchMedia(MOBILE_MQ).matches ? 84 : 120) : 0 }
   fx(f) { return this._ch + (f - this.view.f0) * this.view.ppf }
   xf(x) { return (x - this._ch) / this.view.ppf + this.view.f0 }
 
@@ -102,7 +105,7 @@ export class Timeline {
     const g = c.getContext('2d'), ed = this.ed
     this._ch = this.ch
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
-    g.fillStyle = '#262626'; g.fillRect(0, 0, w, hgt)
+    const C = this.colors(); g.fillStyle = C.bg; g.fillRect(0, 0, w, hgt)
     // range shading
     g.fillStyle = '#1d1d1d'
     g.fillRect(0, 0, Math.max(0, this.fx(ed.start)), hgt)
@@ -116,8 +119,8 @@ export class Timeline {
       const x = Math.round(this.fx(f)) + 0.5
       g.fillStyle = '#ffffff10'; g.fillRect(x, RULER, 1, hgt)
     }
-    g.fillStyle = '#303030'; g.fillRect(0, 0, w, RULER); g.fillStyle = '#ffffff12'; g.fillRect(0, RULER - 1, w, 1)
-    for (let f = first; this.fx(f) < w; f += step) { const x = Math.round(this.fx(f)) + 0.5; g.fillStyle = '#9a9a9a'; g.fillText(String(f), x, RULER / 2 + 1) }
+    g.fillStyle = C.header; g.fillRect(0, 0, w, RULER); g.fillStyle = '#ffffff12'; g.fillRect(0, RULER - 1, w, 1)
+    for (let f = first; this.fx(f) < w; f += step) { const x = Math.round(this.fx(f)) + 0.5; g.fillStyle = C.dim; g.fillText(String(f), x, RULER / 2 + 1) }
     // rows
     const rows = this.rows()
     const compact = hgt < 90
@@ -128,47 +131,76 @@ export class Timeline {
     const summary = new Map()
     for (const r of rows) for (const [f, k] of Object.entries(rb(r.node).keys || {})) { const s = summary.get(+f) || { sel: false }; if (this.selKeys.has(rb(r.node).id + ':' + f)) s.sel = true; summary.set(+f, s) }
     const sy = compact ? RULER + (hgt - RULER) / 2 : y + ROW / 2
-    g.fillStyle = compact ? 'transparent' : '#2e3440'; g.fillRect(0, y, w, ROW)
+    g.fillStyle = compact ? 'transparent' : C.sum; g.fillRect(0, y, w, ROW)
     // hold bars between identical keys skipped for simplicity; draw diamonds
     for (const [f, s] of summary) { const x = this.fx(f); if (x > -10 && x < w + 10) diamond(x, sy, compact ? 6 : 5.5, s.sel ? '#ffb43a' : '#d6d6d6', '#111') }
     y += ROW
     for (const [i, r] of showRows.entries()) {
       if (y > hgt) break
-      g.fillStyle = i % 2 ? '#2a2a2a' : '#272727'; g.fillRect(0, y, w, ROW)
+      g.fillStyle = i % 2 ? C.rowA : C.bg; g.fillRect(0, y, w, ROW)
       const id = rb(r.node).id, keys = Object.keys(rb(r.node).keys || {}).map(Number).sort((a, b) => a - b)
       const cy = y + ROW / 2
       for (let k = 0; k < keys.length - 1; k++) {
         const a = rb(r.node).keys[keys[k]], b = rb(r.node).keys[keys[k + 1]]
         if (a && b && JSON.stringify([a.p, a.q, a.s]) === JSON.stringify([b.p, b.q, b.s])) { g.fillStyle = '#5a5a5a'; g.fillRect(this.fx(keys[k]), cy - 2, this.fx(keys[k + 1]) - this.fx(keys[k]), 4) }
       }
+      const clip = this.clipOf(r.node)
+      if (clip) {
+        const x0 = this.fx(clip.f0), x1 = Math.max(x0 + 6, this.fx(clip.f1))
+        g.fillStyle = clip.color + (ed.selection.includes(r.node) ? 'ee' : '99'); g.beginPath(); g.roundRect(x0, y + 3, x1 - x0, ROW - 6, 4); g.fill()
+        if (clip.wave) { g.strokeStyle = '#0006'; g.beginPath(); for (let xx = x0 + 2; xx < x1 - 2; xx += 3) { const a = Math.abs(Math.sin(xx * 0.7) * Math.sin(xx * 0.13)) * (ROW / 2 - 5); g.moveTo(xx, cy - a); g.lineTo(xx, cy + a) } g.stroke() }
+        g.fillStyle = '#fff'; g.font = '600 10px system-ui'; g.textAlign = 'left'; g.fillText(clip.label, x0 + 5, cy + 0.5); g.textAlign = 'center'
+      }
       for (const f of keys) { const x = this.fx(f); if (x > -10 && x < w + 10) diamond(x, cy, 5, this.selKeys.has(id + ':' + f) ? '#ffb43a' : (ed.active === r.node ? '#e8e8e8' : '#bdbdbd'), '#111') }
       y += ROW
     }
     // channel list (left column)
     if (this._ch) {
-      g.fillStyle = '#2b2b2b'; g.fillRect(0, RULER, this._ch, hgt)
+      g.fillStyle = C.ch; g.fillRect(0, RULER, this._ch, hgt)
       g.fillStyle = '#1a1a1a'; g.fillRect(this._ch - 1, RULER, 1, hgt)
       g.textAlign = 'left'; g.font = '11.5px system-ui'
-      g.fillStyle = '#34405a'; g.fillRect(0, RULER, this._ch - 1, ROW)
+      g.fillStyle = C.sel; g.fillRect(0, RULER, this._ch - 1, ROW)
       g.fillStyle = '#dfe6f5'; g.fillText('Summary', 8, RULER + ROW / 2)
       showRows.forEach((r, i) => {
         const yy = RULER + ROW * (i + 1)
         if (yy > hgt) return
-        g.fillStyle = i % 2 ? '#2e2e2e' : '#2b2b2b'; g.fillRect(0, yy, this._ch - 1, ROW)
+        g.fillStyle = i % 2 ? C.rowA : C.ch; g.fillRect(0, yy, this._ch - 1, ROW)
         g.fillStyle = ed.active === r.node ? '#ffaf29' : ed.selection.includes(r.node) ? '#ffffff' : '#b8b8b8'
         let t = r.label; while (g.measureText(t).width > this._ch - 22 && t.length > 2) t = t.slice(0, -2) + '…'
         g.fillText((rb(r.node).kind === 'bone' ? '  ' : '') + t, 8, yy + ROW / 2)
       })
-      g.fillStyle = '#303030'; g.fillRect(0, 0, this._ch, RULER)
+      g.fillStyle = C.header; g.fillRect(0, 0, this._ch, RULER)
     }
     // playhead
     const px = Math.round(this.fx(ed.frame)) + 0.5
-    g.fillStyle = '#4772b3'; g.fillRect(px - 0.5, 0, 2, hgt)
+    g.fillStyle = C.accent; g.fillRect(px - 0.5, 0, 2, hgt)
     const label = String(ed.frame), lw = Math.max(26, g.measureText(label).width + 12)
     g.beginPath(); g.roundRect(px - lw / 2, 2, lw, RULER - 4, 4); g.fill()
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '600 11px system-ui'; g.fillText(label, px, RULER / 2 + 1)
   }
 
+  /** Sound / VFX clip span on the timeline. */
+  /** Canvas colors from the active UI theme (CSS variables). */
+  colors() {
+    const th = document.documentElement.dataset.theme || 'blender'
+    if (this._c?.th === th) return this._c
+    const cs = getComputedStyle(document.documentElement), v = (n, d) => cs.getPropertyValue(n).trim() || d
+    return (this._c = { th, bg: v('--region', '#282828'), rowA: v('--panel-body', '#2f2f2f'), header: v('--header', '#303030'), ch: v('--area', '#303030'), sel: v('--sel', '#334d80'), sum: v('--sel', '#334d80') + '88', accent: v('--accent', '#4772b3'), dim: v('--dim', '#9a9a9a') })
+  }
+  clipOf(o) {
+    const d = rb(o), ed = this.ed
+    if (d.kind === 'sound') { const f0 = d.sfx.frame ?? ed.start; return { f0, f1: f0 + Math.max(1, (d.sfx.duration || 0.5) / (d.sfx.pitch || 1) * ed.fps), color: '#2fbf9a', label: '♪ ' + (d.sfx.preset || 'Sound'), wave: true, key: 'frame', obj: d.sfx } }
+    if (d.kind === 'vfx') { const f0 = d.vfx.startFrame ?? ed.start, burst = d.vfx.burst > 0 && !d.vfx.rate; return { f0, f1: burst ? f0 + Math.max(...d.vfx.lifetime) * ed.fps : ed.end, color: '#a35cff', label: '✦ ' + (d.vfx.preset || 'VFX'), key: 'startFrame', obj: d.vfx } }
+    return null
+  }
+  hitClip(x, y) {
+    if (y < RULER + ROW || x < this._ch) return null
+    const r = this.rows()[Math.floor((y - RULER - ROW) / ROW)]
+    const c = r && this.clipOf(r.node)
+    if (!c) return null
+    const f = this.xf(x)
+    return f >= c.f0 - 0.5 && f <= Math.max(c.f1, c.f0 + 6 / this.view.ppf) ? { ...c, node: r.node } : null
+  }
   hitKey(x, y) {
     const hgt = this.wrap.clientHeight, compact = hgt < 90
     const rows = this.rows()
@@ -194,6 +226,8 @@ export class Timeline {
       if (pinch.size === 2) { const [a, b] = [...pinch.values()]; st = { type: 'pinch', d: Math.abs(a.x - b.x), ppf: this.view.ppf, f: this.xf((a.x + b.x) / 2 - r.left) }; return }
       if (e.button === 1 || (e.button === 0 && e.altKey)) { st = { type: 'pan', x, f0: this.view.f0 }; return }
       const hit = y > RULER - 2 ? this.hitKey(x, y) : null
+      const clip = !hit && this.hitClip(x, y)
+      if (clip) { ed.select(clip.node); st = { type: 'clip', clip, x, f: Math.round(this.xf(x)), moved: 0 }; this.draw(); return }
       if (hit) {
         const additive = e.shiftKey || e.ctrlKey || e.metaKey
         const already = hit.ids.every(id => this.selKeys.has(id))
@@ -222,6 +256,10 @@ export class Timeline {
       }
       if (st.type === 'pan') { this.view.f0 = st.f0 - (x - st.x) / this.view.ppf; this.draw() }
       else if (st.type === 'scrub') { const f = Math.round(this.xf(x)); if (f !== ed.frame) ed.setFrame(f) }
+      else if (st.type === 'clip') {
+        const df = Math.round(this.xf(x)) - st.f
+        if (df) { st.clip.obj[st.clip.key] = (st.clip.obj[st.clip.key] ?? ed.start) + df; st.f += df; st.moved += df; ed.emit('frame'); this.draw() }
+      }
       else if (st.type === 'keys') {
         const df = Math.round(this.xf(x)) - st.f
         if (df !== 0) { this.moveKeys(df); st.f += df; st.moved += df }
@@ -230,6 +268,7 @@ export class Timeline {
     const end = e => {
       pinch.delete(e.pointerId)
       if (st?.type === 'keys' && st.moved) { ed.commit('Move keys'); ed.evaluate() }
+      if (st?.type === 'clip' && st.moved) { ed.commit('Move clip'); ed.emit('change') }
       if (pinch.size === 0) st = null
     }
     c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end)
