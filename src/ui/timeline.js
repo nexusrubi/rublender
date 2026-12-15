@@ -105,7 +105,7 @@ export class Timeline {
     const g = c.getContext('2d'), ed = this.ed
     this._ch = this.ch
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
-    g.fillStyle = '#262626'; g.fillRect(0, 0, w, hgt)
+    const C = this.colors(); g.fillStyle = C.bg; g.fillRect(0, 0, w, hgt)
     // range shading
     g.fillStyle = '#1d1d1d'
     g.fillRect(0, 0, Math.max(0, this.fx(ed.start)), hgt)
@@ -119,8 +119,8 @@ export class Timeline {
       const x = Math.round(this.fx(f)) + 0.5
       g.fillStyle = '#ffffff10'; g.fillRect(x, RULER, 1, hgt)
     }
-    g.fillStyle = '#303030'; g.fillRect(0, 0, w, RULER); g.fillStyle = '#ffffff12'; g.fillRect(0, RULER - 1, w, 1)
-    for (let f = first; this.fx(f) < w; f += step) { const x = Math.round(this.fx(f)) + 0.5; g.fillStyle = '#9a9a9a'; g.fillText(String(f), x, RULER / 2 + 1) }
+    g.fillStyle = C.header; g.fillRect(0, 0, w, RULER); g.fillStyle = '#ffffff12'; g.fillRect(0, RULER - 1, w, 1)
+    for (let f = first; this.fx(f) < w; f += step) { const x = Math.round(this.fx(f)) + 0.5; g.fillStyle = C.dim; g.fillText(String(f), x, RULER / 2 + 1) }
     // rows
     const rows = this.rows()
     const compact = hgt < 90
@@ -131,13 +131,13 @@ export class Timeline {
     const summary = new Map()
     for (const r of rows) for (const [f, k] of Object.entries(rb(r.node).keys || {})) { const s = summary.get(+f) || { sel: false }; if (this.selKeys.has(rb(r.node).id + ':' + f)) s.sel = true; summary.set(+f, s) }
     const sy = compact ? RULER + (hgt - RULER) / 2 : y + ROW / 2
-    g.fillStyle = compact ? 'transparent' : '#2e3440'; g.fillRect(0, y, w, ROW)
+    g.fillStyle = compact ? 'transparent' : C.sum; g.fillRect(0, y, w, ROW)
     // hold bars between identical keys skipped for simplicity; draw diamonds
     for (const [f, s] of summary) { const x = this.fx(f); if (x > -10 && x < w + 10) diamond(x, sy, compact ? 6 : 5.5, s.sel ? '#ffb43a' : '#d6d6d6', '#111') }
     y += ROW
     for (const [i, r] of showRows.entries()) {
       if (y > hgt) break
-      g.fillStyle = i % 2 ? '#2a2a2a' : '#272727'; g.fillRect(0, y, w, ROW)
+      g.fillStyle = i % 2 ? C.rowA : C.bg; g.fillRect(0, y, w, ROW)
       const id = rb(r.node).id, keys = Object.keys(rb(r.node).keys || {}).map(Number).sort((a, b) => a - b)
       const cy = y + ROW / 2
       for (let k = 0; k < keys.length - 1; k++) {
@@ -156,30 +156,37 @@ export class Timeline {
     }
     // channel list (left column)
     if (this._ch) {
-      g.fillStyle = '#2b2b2b'; g.fillRect(0, RULER, this._ch, hgt)
+      g.fillStyle = C.ch; g.fillRect(0, RULER, this._ch, hgt)
       g.fillStyle = '#1a1a1a'; g.fillRect(this._ch - 1, RULER, 1, hgt)
       g.textAlign = 'left'; g.font = '11.5px system-ui'
-      g.fillStyle = '#34405a'; g.fillRect(0, RULER, this._ch - 1, ROW)
+      g.fillStyle = C.sel; g.fillRect(0, RULER, this._ch - 1, ROW)
       g.fillStyle = '#dfe6f5'; g.fillText('Summary', 8, RULER + ROW / 2)
       showRows.forEach((r, i) => {
         const yy = RULER + ROW * (i + 1)
         if (yy > hgt) return
-        g.fillStyle = i % 2 ? '#2e2e2e' : '#2b2b2b'; g.fillRect(0, yy, this._ch - 1, ROW)
+        g.fillStyle = i % 2 ? C.rowA : C.ch; g.fillRect(0, yy, this._ch - 1, ROW)
         g.fillStyle = ed.active === r.node ? '#ffaf29' : ed.selection.includes(r.node) ? '#ffffff' : '#b8b8b8'
         let t = r.label; while (g.measureText(t).width > this._ch - 22 && t.length > 2) t = t.slice(0, -2) + '…'
         g.fillText((rb(r.node).kind === 'bone' ? '  ' : '') + t, 8, yy + ROW / 2)
       })
-      g.fillStyle = '#303030'; g.fillRect(0, 0, this._ch, RULER)
+      g.fillStyle = C.header; g.fillRect(0, 0, this._ch, RULER)
     }
     // playhead
     const px = Math.round(this.fx(ed.frame)) + 0.5
-    g.fillStyle = '#4772b3'; g.fillRect(px - 0.5, 0, 2, hgt)
+    g.fillStyle = C.accent; g.fillRect(px - 0.5, 0, 2, hgt)
     const label = String(ed.frame), lw = Math.max(26, g.measureText(label).width + 12)
     g.beginPath(); g.roundRect(px - lw / 2, 2, lw, RULER - 4, 4); g.fill()
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '600 11px system-ui'; g.fillText(label, px, RULER / 2 + 1)
   }
 
   /** Sound / VFX clip span on the timeline. */
+  /** Canvas colors from the active UI theme (CSS variables). */
+  colors() {
+    const th = document.documentElement.dataset.theme || 'blender'
+    if (this._c?.th === th) return this._c
+    const cs = getComputedStyle(document.documentElement), v = (n, d) => cs.getPropertyValue(n).trim() || d
+    return (this._c = { th, bg: v('--region', '#282828'), rowA: v('--panel-body', '#2f2f2f'), header: v('--header', '#303030'), ch: v('--area', '#303030'), sel: v('--sel', '#334d80'), sum: v('--sel', '#334d80') + '88', accent: v('--accent', '#4772b3'), dim: v('--dim', '#9a9a9a') })
+  }
   clipOf(o) {
     const d = rb(o), ed = this.ed
     if (d.kind === 'sound') { const f0 = d.sfx.frame ?? ed.start; return { f0, f1: f0 + Math.max(1, (d.sfx.duration || 0.5) / (d.sfx.pitch || 1) * ed.fps), color: '#2fbf9a', label: '♪ ' + (d.sfx.preset || 'Sound'), wave: true, key: 'frame', obj: d.sfx } }

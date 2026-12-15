@@ -18,6 +18,7 @@ import { createExecutor } from '../mcp/commands.js'
 import { Bridge } from '../mcp/bridge.js'
 import { openAIPanel, attachApproval } from './ai.js'
 import { showSplash } from './splash.js'
+import { applyTheme, openThemes, THEMES, setTheme, currentTheme } from './themes.js'
 import { openLessons, startLesson, LESSONS, hintFor, setupTooltips, stopLesson } from './learn.js'
 import { VFX_PRESETS, updateVfx } from '../fx/vfx.js'
 import { PREFABS, buildPrefab } from '../core/prefabs.js'
@@ -48,6 +49,7 @@ export class App {
     this.projectId = null
     this.buildLayout()
     const vp = this.vp = new Viewport(ed, this.vpEl)
+    applyTheme(currentTheme(), this)
     ed.editMode = this.editMode = new EditMode(ed, vp)
     ed.cursor = new T.Vector3()
     this.outliner = new Outliner(this)
@@ -100,6 +102,7 @@ export class App {
       h('div.logo', { onclick: () => showSplash(this), title: 'Projects & splash', html: LOGO + '<b>Ru</b><span>Blender</span><i class="rmst">RMST</i>' }),
       this.menubar, this.wsBar, h('span.spacer'),
       h('button.learnbtn', { title: 'Interactive lessons — learn RuBlender step by step', onclick: () => openLessons(this) }, h('span', { html: icon('learn') }), h('span.ll', 'Learn')),
+      ibtn('palette', 'Themes — change the look of RuBlender', () => openThemes(this)),
       this.undoBtn, this.redoBtn,
       ibtn('save', 'Save (Ctrl+S)', () => this.save()),
       this.aiPill)
@@ -398,6 +401,7 @@ export class App {
         { label: 'Rename Active', shortcut: 'F2', disabled: !a, action: () => this.rename(a) },
         '-',
         { label: 'Snapping', checked: ed.settings.snap, action: () => { ed.settings.snap = !ed.settings.snap; vp.applySnap(); this.updateHeader() } },
+        { label: 'Theme', icon: 'palette', sub: [...Object.entries(THEMES).map(([id, t]) => ({ label: t.name, checked: currentTheme() === id, action: () => setTheme(id, this) })), '-', { label: 'Theme Gallery…', action: () => openThemes(this) }] },
         { label: 'Preferences…', icon: 'settings', action: () => this.preferences() },
       ]
       case 'Add': return [
@@ -1120,6 +1124,7 @@ export class App {
   preferences() {
     const ed = this.ed
     modal('Preferences', [
+      panel('Appearance', [h('button.btn.full', { onclick: () => openThemes(this) }, h('span', { html: icon('palette') }), 'Change Theme…')]),
       panel('Viewport', [
         h('div.prow', h('span.plab', 'Gizmo size'), numField({ value: this.vp.gizmo.size, min: 0.4, max: 3, step: 0.05, onchange: v => { this.vp.gizmo.size = v; this.vp.dirty = true } })),
         h('div.prow', h('span.plab', 'Default interpolation'), select(['smooth', 'linear', 'step', 'in', 'out', 'bounce', 'elastic', 'back'], ed.defaultEase || 'smooth', v => (ed.defaultEase = v))),

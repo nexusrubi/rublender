@@ -11,6 +11,7 @@
 - Navigation gizmo (tap an axis to snap, drag to orbit), numpad-style views, orthographic toggle, frame selected
 - Wireframe / Solid / Material / Rendered viewport shading, selection outlines
 - Touch first: one finger orbits, two fingers pan/zoom, long-press for context menus, bottom-sheet panels and a mobile action bar on small screens
+- Themes: Blender Dark, Roblox, Blocky Craft (pixel font, stone blocks), Gloomy Sunset, Midnight and Ocean (View ▸ Theme or the palette button)
 - Phone landscape layout: icon rail on the right, no top bar, side-sliding panels and a slim timeline so the viewport gets the space
 - Easy to learn: 6 interactive lessons that highlight the next button and move on when you have done the step, context hints, rich tooltips and a visual Add gallery
 - Blender keyboard shortcuts on desktop (G/R/S, Tab, Ctrl+Z, I, Shift+A, numpad, …)
@@ -95,3 +96,7 @@ RuBlender is under active development and is not a replacement for desktop Blend
 Created by **@el6s** on Discord.
 
 RuBlender is an independent project and is not affiliated with the Blender Foundation or Roblox Corporation.
+
+## Third-party fonts
+
+The Roblox and Blocky Craft themes bundle [Montserrat](https://fonts.google.com/specimen/Montserrat) and [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), both under the SIL Open Font License 1.1.

@@ -172,7 +172,7 @@ export class Viewport {
       this.studio.parent !== cam && cam.add(this.studio)
     }
     const bg = ed.world.userData.env?.background || '#3a3a3a'
-    ed.scene.background = this.shading === 'rendered' || this.shading === 'material' ? (this._bgCol ??= new T.Color()).set(bg) : (this._bgVp ??= new T.Color()).set(this.shading === 'wire' ? '#2b2b2b' : '#3d3d3d')
+    ed.scene.background = this.shading === 'rendered' || this.shading === 'material' ? (this._bgCol ??= new T.Color()).set(bg) : (this._bgVp ??= new T.Color()).set(this.shading === 'wire' ? '#2b2b2b' : (this.solidBg || '#3d3d3d'))
     this.outline.enabled = this.overlays && this.outline.selectedObjects.length > 0 && this.shading !== 'wire' && ed.mode !== 'edit'
     if (this.outline.enabled) this.composer.render()
     else this.renderer.render(ed.scene, cam) // direct path: full-precision depth & MSAA, no post-processing needed

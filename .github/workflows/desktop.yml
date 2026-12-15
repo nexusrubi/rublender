@@ -30,7 +30,7 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm install --save-dev electron@39 electron-builder@26
-      - run: npm pkg set main=desktop/main.cjs version=1.1.0 productName="RuBlender RMST"
+      - run: npm pkg set main=desktop/main.cjs version=1.2.0 productName="RuBlender RMST"
       - run: npx vite build --base=./
       - run: npx electron-builder ${{ matrix.target }} --publish never --config desktop/builder.json
         env:
