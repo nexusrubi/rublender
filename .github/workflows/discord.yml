@@ -1,0 +1,61 @@
+name: Discord release announcement
+on:
+  # The 'latest' release is updated by these workflows. Releases edited with
+  # GITHUB_TOKEN don't fire 'release' events, so we listen for the workflows.
+  workflow_run:
+    workflows: ["Publish downloads", "Desktop builds"]
+    types: [completed]
+  # Releases created by hand on GitHub.
+  release:
+    types: [published]
+  # Re-send an announcement manually from the Actions tab.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to announce
+        default: latest
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: discord-release
+  cancel-in-progress: false
+jobs:
+  announce:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wait until every build for this commit is done
+        id: ready
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          busy=0
+          for wf in build.yml publish.yml desktop.yml; do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?head_sha=$SHA&per_page=20" \
+              --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+            echo "$wf: $n unfinished run(s)"
+            busy=$((busy + n))
+          done
+          if [ "$busy" -gt 0 ]; then
+            echo "Other builds are still running; the last one to finish will announce."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Post to Discord
+        if: steps.ready.outputs.skip != 'true'
+        run: node scripts/discord-release.mjs
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_ROLE_ID: ${{ vars.DISCORD_ROLE_ID }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag || 'latest' }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha || '' }}
+          FORCE: ${{ github.event_name != 'workflow_run' }}

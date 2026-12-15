@@ -76,7 +76,19 @@ Native apps use Capacitor (`npx cap add android` / `npx cap add ios` after a bui
 | `mcp/` | Cloudflare Worker MCP relay |
 | `desktop/` | Electron wrapper |
 | `docs/` | GitHub Pages website (the built studio is published at `/studio/`) |
-| `.github/workflows/` | Mobile, desktop and website builds |
+| `.github/workflows/` | Mobile, desktop and website builds, Discord release announcements |
+
+## Discord release announcements
+
+When the builds finish on `main` and the `latest` release is updated, `.github/workflows/discord.yml` posts the release (title, notes and download links) to a Discord channel. It waits until every build for that commit is done, so each build is announced once.
+
+Setup:
+
+1. In Discord: **Server Settings → Integrations → Webhooks → New Webhook**, pick the channel, and copy the webhook URL.
+2. In GitHub: **Settings → Secrets and variables → Actions → New repository secret**, name it `DISCORD_WEBHOOK_URL` and paste the URL.
+3. Optional: to ping a role, add a repository **variable** `DISCORD_ROLE_ID` with the role's ID.
+
+To re-send an announcement, run **Discord release announcement** from the Actions tab.
 
 ## Project status
 
