@@ -5,106 +5,136 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RuBlender: RMST — 3D modeling, R6 animation &amp; AI, in your pocket</title>
 <meta name="description" content="RuBlender: RMST is a Blender-style 3D studio for phones, tablets, desktop and the browser. Model, rig and animate Roblox R6 characters and build with AI over MCP.">
-<meta name="theme-color" content="#1d1d1d">
+<meta name="theme-color" content="#0b1020">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#161616;--panel:#232323;--panel2:#2b2b2b;--line:#353535;--text:#e6e6e6;--mut:#a3a3a3;--acc:#e87d0d;--acc2:#ff9f3a;--blue:#4772b3}
+:root{--bg:#070b16;--bg2:#0b1224;--panel:#111a30;--panel2:#16213d;--line:#22305a;--text:#eef2ff;--mut:#9aa7c7;--blue:#335fff;--blue2:#4f7cff;--sky:#00a2ff;--cyan:#3ad4ff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3,.logo,.btn,.tag,.tab,.pill{font-family:Montserrat,Inter,system-ui,sans-serif}
 a{color:inherit;text-decoration:none}
-.wrap{max-width:1180px;margin:auto;padding:0 24px}
-header{position:sticky;top:0;z-index:20;background:#1d1d1dee;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:22px;height:58px}
-.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.4px}
-.logo b{color:var(--acc)}
-.rmst{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;color:#fff;background:linear-gradient(135deg,#2fa8ff,#6a5cff);padding:3px 7px;border-radius:5px}
-.art-hero{width:min(300px,62vw);border-radius:28px;border:1px solid var(--line);box-shadow:0 24px 70px #000b,0 0 0 6px #ffffff08;margin:0 auto 26px;display:block}
-nav{display:flex;gap:18px;margin-left:auto;font-size:14px;color:var(--mut)}nav a:hover{color:var(--text)}
-.btn{display:inline-flex;align-items:center;gap:8px;background:var(--acc);color:#fff;font-weight:700;padding:11px 18px;border-radius:8px;border:0;font-size:15px;transition:background .15s,transform .15s;cursor:pointer}
-.btn:hover{background:var(--acc2);transform:translateY(-1px)}
-.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.btn.ghost:hover{background:#333}
-.btn.sm{padding:8px 13px;font-size:14px}
-.hero{padding:70px 0 40px;text-align:center;background:radial-gradient(ellipse 70% 60% at 50% 0%,#3b2a17 0%,transparent 70%)}
-.pill{display:inline-block;font-size:12px;font-weight:700;letter-spacing:1.4px;color:var(--acc2);background:#e87d0d1c;border:1px solid #e87d0d44;padding:5px 12px;border-radius:99px}
-h1{font-size:clamp(40px,7vw,76px);line-height:1.02;letter-spacing:-.045em;margin:20px 0 16px;font-weight:850}
-h1 span{color:var(--acc)}
-.lead{font-size:clamp(16px,2vw,20px);color:var(--mut);max-width:720px;margin:0 auto 28px}
-.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.shots{position:relative;margin:54px auto 0;max-width:1080px}
-.shots .desk{width:100%;border-radius:12px;border:1px solid var(--line);box-shadow:0 30px 80px #000a;display:block}
-.shots .phone{position:absolute;right:-14px;bottom:-40px;width:21%;border-radius:22px;border:6px solid #0c0c0c;box-shadow:0 20px 60px #000c}
-section{padding:80px 0;scroll-margin-top:60px}
-.tag{font-size:12px;font-weight:800;letter-spacing:1.6px;color:var(--acc)}
-h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.03em;line-height:1.1;margin:10px 0 14px}
-.sub{color:var(--mut);max-width:640px;margin:0 0 34px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;transition:border-color .15s,transform .15s}
-.card:hover{border-color:#e87d0d77;transform:translateY(-2px)}
-.card h3{margin:12px 0 6px;font-size:18px}.card p{margin:0;color:var(--mut);font-size:14.5px}
-.ic{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;background:#e87d0d1f;color:var(--acc2)}
-.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
-.split img{width:100%;border-radius:12px;border:1px solid var(--line)}
-ul.ticks{list-style:none;padding:0;margin:0}ul.ticks li{padding:7px 0 7px 28px;position:relative;color:#cfcfcf}
-ul.ticks li:before{content:"";position:absolute;left:2px;top:14px;width:12px;height:7px;border-left:2px solid var(--acc);border-bottom:2px solid var(--acc);transform:rotate(-45deg)}
-code,.code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace}
-.code{background:#0f0f0f;border:1px solid var(--line);border-radius:10px;padding:16px 18px;color:#d7d7d7;overflow:auto;white-space:pre}
-.code .c{color:#7d8590}.code .k{color:var(--acc2)}
+.wrap{max-width:1180px;margin:auto;padding:0 22px}
+header{position:sticky;top:0;z-index:30;background:#070b16d9;backdrop-filter:blur(16px);border-bottom:1px solid #ffffff12}
+header .wrap{display:flex;align-items:center;gap:22px;height:62px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:19px;letter-spacing:-.3px}
+.logo img{border-radius:9px;box-shadow:0 0 0 2px #335fff66}
+.logo b{color:var(--blue2)}
+.rmst{font:800 11px Montserrat,sans-serif;letter-spacing:.08em;color:#fff;background:linear-gradient(135deg,var(--sky),var(--blue));padding:3px 8px;border-radius:6px;font-style:normal;box-shadow:0 2px 10px #335fff66}
+nav{display:flex;gap:4px;margin-left:auto;font-weight:600;font-size:14px}
+nav a{padding:8px 12px;border-radius:8px;color:#c9d3f2}nav a:hover{background:#ffffff10;color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:var(--blue);color:#fff;font-weight:800;padding:13px 22px;border-radius:10px;border:0;font-size:15.5px;cursor:pointer;transition:transform .15s,background .15s,box-shadow .15s;box-shadow:0 6px 20px #335fff55,inset 0 -3px 0 #0003}
+.btn:hover{background:var(--blue2);transform:translateY(-2px);box-shadow:0 10px 26px #335fff77,inset 0 -3px 0 #0003}
+.btn.white{background:#fff;color:#0b1224;box-shadow:0 6px 20px #0006,inset 0 -3px 0 #0001}.btn.white:hover{background:#e9eeff}
+.btn.sm{padding:9px 15px;font-size:14px}
+.btn{white-space:nowrap}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hero{position:relative;padding:64px 0 90px;overflow:hidden;background:radial-gradient(70% 70% at 80% 10%,#1d3fd0aa,transparent 60%),radial-gradient(60% 60% at 10% 90%,#0077ff55,transparent 60%),linear-gradient(180deg,#0b1636,#070b16)}
+.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent);mask-image:linear-gradient(180deg,#000 40%,transparent)}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.06em;color:#fff;background:#335fff33;border:1px solid #5a80ff88;padding:6px 14px 6px 6px;border-radius:99px}
+.pill i{font-style:normal;background:var(--blue);padding:3px 9px;border-radius:99px}
+h1{font-size:clamp(40px,6.2vw,74px);line-height:1;letter-spacing:-.035em;margin:20px 0 18px;font-weight:900}
+h1 span{background:linear-gradient(90deg,var(--cyan),var(--blue2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(16px,1.8vw,19px);color:#b9c5e8;max-width:560px;margin:0 0 30px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.stats{display:flex;gap:28px;margin-top:34px;flex-wrap:wrap}
+.stats b{display:block;font:900 26px Montserrat,sans-serif}.stats span{color:var(--mut);font-size:13.5px}
+.art{position:relative;justify-self:center;width:min(440px,86vw)}
+.art img{width:100%;height:auto;border-radius:30px;display:block;border:3px solid #ffffff22;box-shadow:0 30px 80px #000c,0 0 0 10px #335fff22,0 0 90px #335fff55;transform:rotate(2.5deg)}
+.art .badge{position:absolute;right:-12px;bottom:-30px;background:#fff;color:#0b1224;font:800 14px Montserrat,sans-serif;padding:10px 14px;border-radius:12px;box-shadow:0 12px 30px #0008;transform:rotate(-4deg);display:flex;gap:8px;align-items:center}
+.art .badge i{width:10px;height:10px;border-radius:50%;background:#18c964;box-shadow:0 0 0 4px #18c96433}
+section{padding:84px 0;scroll-margin-top:62px}
+.tag{font-size:12.5px;font-weight:800;letter-spacing:.12em;color:var(--sky)}
+h2{font-size:clamp(28px,4vw,44px);letter-spacing:-.03em;line-height:1.08;margin:10px 0 14px;font-weight:900}
+.sub{color:var(--mut);max-width:640px;margin:0 0 36px;font-size:17px}
+.alt{background:linear-gradient(180deg,var(--bg2),var(--bg));border-top:1px solid #ffffff0d;border-bottom:1px solid #ffffff0d}
+.shot{border-radius:16px;border:1px solid var(--line);box-shadow:0 30px 80px #000a;width:100%;height:auto;display:block}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:24px;transition:transform .18s,border-color .18s,box-shadow .18s}
+.card:hover{transform:translateY(-4px);border-color:#4f7cff;box-shadow:0 16px 40px #335fff33}
+.card h3{margin:14px 0 6px;font-size:18px;font-weight:800}.card p{margin:0;color:var(--mut);font-size:14.5px}
+.ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--sky),var(--blue));color:#fff;box-shadow:0 6px 18px #335fff55}
+.ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+ul.ticks{list-style:none;padding:0;margin:0}ul.ticks li{padding:8px 0 8px 32px;position:relative;color:#d3dbf5}
+ul.ticks li:before{content:"";position:absolute;left:0;top:11px;width:20px;height:20px;border-radius:6px;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/14px no-repeat}
+code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#ffffff12;padding:2px 6px;border-radius:5px}
+.code{font:13.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;background:#050814;border:1px solid var(--line);border-radius:14px;padding:18px 20px;color:#d7defa;overflow:auto;white-space:pre}
+.code .c{color:#6b7aa6}.code .k{color:var(--cyan)}
 .steps{counter-reset:s;display:grid;gap:12px}
-.step{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px 14px 56px;position:relative}
-.step:before{counter-increment:s;content:counter(s);position:absolute;left:16px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
-.dl{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-.dl .card{text-align:center;display:flex;flex-direction:column;align-items:center}
-.dl .card .ic{margin:0 auto}.dl .card small{color:var(--mut);display:block;margin-bottom:14px}
-.dl .card .btn{margin-top:auto;width:100%;justify-content:center}
-.fmt{display:inline-block;font:12px ui-monospace,monospace;color:#cfcfcf;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;margin:3px}
-.note{font-size:13.5px;color:#8f8f8f;margin-top:18px}
-.band{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-footer{padding:34px 0;color:#8f8f8f;font-size:14px}footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
-@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}.dl{grid-template-columns:repeat(2,1fr)}.shots .phone{width:26%;right:6px;bottom:-26px}}
-@media(max-width:600px){nav{display:none}.grid{grid-template-columns:1fr}.hero{padding-top:44px}section{padding:56px 0}header .btn{margin-left:auto}}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 60px;position:relative}
+.step:before{counter-increment:s;content:counter(s);position:absolute;left:16px;top:12px;width:30px;height:30px;border-radius:9px;background:var(--blue);color:#fff;font:900 15px Montserrat,sans-serif;display:grid;place-items:center}
+.dlbox{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 30px 80px #0008}
+.tabs{display:flex;gap:6px;padding:10px;background:#0a1124;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1;min-width:110px;display:flex;align-items:center;justify-content:center;gap:9px;padding:12px 14px;border-radius:11px;border:0;background:transparent;color:#aab6d9;font-weight:800;font-size:15px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}
+.tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab:hover{background:#ffffff0d;color:#fff}
+.tab[aria-selected=true]{background:var(--blue);color:#fff;box-shadow:0 6px 18px #335fff66}
+.pane{display:none;padding:30px;grid-template-columns:1.2fr 1fr;gap:34px}
+.pane.on{display:grid}
+.pane h3{font:900 30px Montserrat,sans-serif;margin:0 0 10px;letter-spacing:-.02em}
+.ver{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{font:800 12.5px Montserrat,sans-serif;padding:5px 10px;border-radius:8px;background:#ffffff12;color:#dfe6ff;border:1px solid #ffffff1a}
+.chip.new{background:linear-gradient(135deg,var(--sky),var(--blue));border-color:transparent;color:#fff}
+.chip.latest{background:#18c96422;border-color:#18c96466;color:#7ff0ad}
+.meta{color:var(--mut);font-size:14px;margin:14px 0 0}
+.howto{background:#0a1124;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.howto h4{margin:0 0 8px;font:800 14px Montserrat,sans-serif;letter-spacing:.06em;color:var(--sky)}
+.howto ol{margin:0;padding-left:20px;color:#cdd6f3;font-size:14.5px}.howto li{margin:6px 0}
+.notes{margin-top:26px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px;color:#cdd6f3}.note b{display:block;color:#fff;font-family:Montserrat,sans-serif;margin-bottom:2px}
+footer{padding:34px 0;color:#7f8bb0;font-size:14px;border-top:1px solid #ffffff0d}footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+footer a:hover{color:#fff}
+@media(max-width:900px){.hero .wrap,.split,.pane{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.notes{grid-template-columns:1fr 1fr}.art{order:-1;width:min(320px,80vw);margin-bottom:30px}.hero{padding-top:36px}}
+@media(max-width:600px){nav{display:none}.wide{display:none}.logo{font-size:17px}header .btn{margin-left:auto}.grid{grid-template-columns:1fr}section{padding:60px 0}.pane{padding:20px}.tab{min-width:auto;flex:none}.tab span{display:none}.tab[aria-selected=true] span{display:inline}.cta .btn{flex:1}.pane .btn{width:100%}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="#"><img src="img/icon-192.png" alt="" width="30" height="30" style="border-radius:8px"><span>Ru<b>Blender</b></span><i class="rmst">RMST</i></a>
+  <a class="logo" href="#"><img src="img/icon-192.png" alt="" width="34" height="34"><span>Ru<b>Blender</b></span><i class="rmst">RMST</i></a>
   <nav><a href="#features">Features</a><a href="#r6">R6 Animation</a><a href="#ai">AI</a><a href="#downloads">Download</a><a href="https://github.com/rublender/rublender">GitHub</a></nav>
-  <a class="btn sm" href="studio/">Open Studio</a>
+  <a class="btn sm" href="studio/">Play<span class="wide"> in browser</span></a>
 </div></header>
 
 <main>
 <div class="hero"><div class="wrap">
-  <img class="art-hero" src="img/rmst-art.jpg" alt="RuBlender: RMST — Remastered">
-  <span class="pill">RUBLENDER: RMST · REMASTERED</span>
-  <h1>Blender-style 3D,<br><span>built for your phone.</span></h1>
-  <p class="lead">Model, rig and animate Roblox R6 characters, import and export every common format, and let AI build alongside you over MCP. Free, in your browser, on Android, iOS, Windows, macOS and Linux.</p>
-  <div class="cta"><a class="btn" href="studio/">Launch in browser →</a><a class="btn ghost" href="#downloads">Download apps</a></div>
-  <div class="shots">
-    <img class="desk" src="img/studio-desktop.jpg" alt="RuBlender desktop interface animating an R6 rig" width="1440" height="860">
-    <img class="phone" src="img/studio-phone.jpg" alt="RuBlender on a phone" loading="lazy">
+  <div>
+    <span class="pill"><i>NEW</i> Version 1.1 — Remastered</span>
+    <h1>Create, rig &amp; animate.<br><span>Anywhere.</span></h1>
+    <p class="lead">RuBlender: RMST is a Blender-style 3D studio built for your phone. Model anything, animate Roblox R6 characters and let AI build alongside you — free on every device.</p>
+    <div class="cta">
+      <a class="btn" href="#downloads"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Download 1.1</a>
+      <a class="btn white" href="studio/"><svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z" fill="currentColor"/></svg>Play in browser</a>
+    </div>
+    <div class="stats"><div><b>5</b><span>platforms</span></div><div><b>12+</b><span>file formats</span></div><div><b>R6</b><span>rig &amp; animation</span></div><div><b>MCP</b><span>AI building</span></div></div>
   </div>
+  <div class="art"><img src="img/rmst-art.jpg" alt="RuBlender: RMST — Remastered" width="1000" height="1000"><div class="badge"><i></i>v1.1 Remastered is out</div></div>
 </div></div>
 
 <section id="features"><div class="wrap">
   <span class="tag">FEATURES</span>
   <h2>Everything you need to create.</h2>
-  <p class="sub">A real modeling and animation workflow designed around touch, with Blender's layout and shortcuts when you're on a desktop.</p>
+  <p class="sub">A real modeling and animation workflow designed around touch — with Blender's layout and shortcuts when you're on a computer.</p>
+  <img class="shot" src="img/studio-desktop.jpg" alt="RuBlender studio animating an R6 rig" width="1440" height="860" loading="lazy" style="margin-bottom:22px">
   <div class="grid">
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg></div><h3>Blender-style interface</h3><p>Workspaces, outliner, properties tabs, dope sheet, navigation gizmo and four shading modes.</p></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg></div><h3>Blender-style interface</h3><p>Workspaces, outliner, properties, dope sheet, navigation gizmo and four shading modes.</p></div>
     <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg></div><h3>Edit Mode</h3><p>Vertex and face selection with extrude, inset, merge, fill, flip and subdivide.</p></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg></div><h3>Modifier stack</h3><p>Subdivision, Mirror, Array, Solidify, Smooth, Displace, Twist, Taper, Inflate and Decimate — all non-destructive.</p></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M7 11h10M9 22l3-7 3 7"/></svg></div><h3>R6 rigs</h3><p>Spawn or import Roblox R6 characters, pose them and export animations straight back to Roblox.</p></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg></div><h3>Modifier stack</h3><p>Subdivision, Mirror, Array, Solidify, Smooth, Displace, Twist, Taper, Inflate, Decimate.</p></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M7 11h10M9 22l3-7 3 7"/></svg></div><h3>R6 rigs</h3><p>Spawn or import Roblox R6 characters, pose them and send animations back to Roblox.</p></div>
     <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/><path d="M8 4l2 2-2 2M15 10l2 2-2 2M11 16l2 2-2 2"/></svg></div><h3>Keyframe animation</h3><p>Auto-key, eight easing curves, pose presets and video rendering.</p></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></div><h3>Import &amp; export</h3><p>glTF, GLB, OBJ, FBX, STL, PLY, DAE in. GLB, glTF, OBJ, STL, PLY and USDZ out. Autosaved projects.</p></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></div><h3>Import &amp; export</h3><p>glTF, GLB, OBJ, FBX, STL, PLY, DAE in. GLB, glTF, OBJ, STL, PLY and USDZ out.</p></div>
   </div>
 </div></section>
 
-<section id="r6" class="band"><div class="wrap split">
+<section id="r6" class="alt"><div class="wrap split">
   <div>
     <span class="tag">ROBLOX R6</span>
-    <h2>Animate R6 characters anywhere.</h2>
-    <p class="sub">Import an R6 rig or animation from Roblox Studio, pose it with your fingers and send the result back.</p>
+    <h2>Animate R6 characters on your phone.</h2>
+    <p class="sub">Import a rig or animation from Roblox Studio, pose it with your fingers and send it right back.</p>
     <ul class="ticks">
       <li>Import <code>.rbxm</code> / <code>.rbxmx</code> rigs (sizes and colors kept) and KeyframeSequences</li>
       <li>Pose Mode with correct Motor6D joints — what you see is what plays in Roblox</li>
@@ -112,47 +142,102 @@ footer{padding:34px 0;color:#8f8f8f;font-size:14px}footer .wrap{display:flex;gap
       <li>Export a KeyframeSequence, a rigged model, or a Lua script that builds the animation</li>
     </ul>
   </div>
-  <img src="img/studio-phone.jpg" alt="Posing an R6 rig on a phone" loading="lazy" style="max-width:340px;justify-self:center">
+  <img src="img/studio-phone.jpg" alt="Posing an R6 rig on a phone" loading="lazy" class="shot" style="max-width:330px;justify-self:center;border-radius:28px;border:6px solid #0a0f1e">
 </div></section>
 
 <section id="ai"><div class="wrap split">
   <div>
     <span class="tag">AI OVER MCP</span>
-    <h2>Build with Claude, ChatGPT or any MCP client.</h2>
-    <p class="sub">Create a private link in the studio and your AI can inspect the scene, model, add modifiers, spawn and pose R6 rigs, keyframe animation and take screenshots to check its work.</p>
+    <h2>Build with Claude, ChatGPT or any MCP app.</h2>
+    <p class="sub">Your AI can inspect the scene, model, add modifiers, spawn and pose R6 rigs, keyframe animation and take screenshots to check its work.</p>
     <div class="steps">
-      <div class="step">Open the studio and tap <b>Connect AI → Create private AI link</b>.</div>
+      <div class="step">Open RuBlender and tap <b>Connect AI → Create private AI link</b>.</div>
       <div class="step">Add the link to your AI app as a custom connector / MCP server.</div>
-      <div class="step">Ask for anything — keep RuBlender open while it builds. Choose to approve each change if you like.</div>
+      <div class="step">Ask for anything — keep RuBlender open while it builds. Approve each change if you like.</div>
     </div>
   </div>
   <div class="code"><span class="c"># Claude Code</span>
 <span class="k">claude mcp add</span> --transport http rublender \
-  https://rublender-mcp.roblenderstudio.workers.dev/mcp/&lt;your-token&gt;
+  https://rublender-mcp.roblenderstudio.workers.dev/mcp/&lt;token&gt;
 
 <span class="c"># Then just ask:</span>
-"Make an R6 rig do a 2-second wave,
+"Make my R6 rig do a 2-second wave,
  then add a low-poly tree next to it."</div>
 </div></section>
 
-<section id="downloads" class="band"><div class="wrap">
+<section id="downloads" class="alt"><div class="wrap">
   <span class="tag">DOWNLOAD</span>
-  <h2>Get RuBlender on every device.</h2>
-  <p class="sub">Or skip the install and <a href="studio/" style="color:var(--acc2)">open it in your browser</a> — on a phone, add it to your home screen.</p>
-  <div class="dl">
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div><h3>Android</h3><small><span class="fmt">APK</span></small><a class="btn sm" href="https://github.com/rublender/rublender/releases/download/latest/RuBlender.apk">Download</a></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4"/></svg></div><h3>iOS</h3><small><span class="fmt">IPA · unsigned</span></small><a class="btn sm" href="https://github.com/rublender/rublender/releases/download/latest/RuBlender.ipa">Download</a></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 5l8-1.2V11H3zM13 3.5L21 2v9h-8zM3 13h8v7.2L3 19zM13 13h8v9l-8-1.5z"/></svg></div><h3>Windows</h3><small><span class="fmt">EXE installer</span></small><a class="btn sm" href="https://github.com/rublender/rublender/releases/download/latest/RuBlender-Setup.exe">Download</a></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><h3>macOS</h3><small><span class="fmt">DMG · Intel</span></small><a class="btn sm" href="https://github.com/rublender/rublender/releases/download/latest/RuBlender.dmg">Download</a></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 17l6-6-6-6M12 19h8"/></svg></div><h3>Linux</h3><small><span class="fmt">AppImage</span></small><a class="btn sm" href="https://github.com/rublender/rublender/releases/download/latest/RuBlender.AppImage">Download</a></div>
+  <h2>Get RuBlender: RMST 1.1</h2>
+  <p class="sub">Pick your device. Every build is the latest <b style="color:#fff">1.1 — Remastered</b> release, built automatically from the source on GitHub.</p>
+  <div class="dlbox">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="panes"></div>
   </div>
-  <p class="note">The iOS build is unsigned (sideload with AltStore or sign it yourself). The macOS app is unsigned: right-click → Open the first time. All builds are made automatically by GitHub Actions — see <a href="https://github.com/rublender/rublender/releases" style="color:var(--acc2)">Releases</a>.</p>
+  <div class="notes">
+    <div class="note"><b>Remastered UI</b>Rebuilt Blender-style interface for touch and desktop.</div>
+    <div class="note"><b>R6 rigs</b>Import, pose, animate and export back to Roblox.</div>
+    <div class="note"><b>Edit Mode</b>Real mesh editing and a modifier stack.</div>
+    <div class="note"><b>AI over MCP</b>22 scene actions for your AI assistant.</div>
+  </div>
 </div></section>
 </main>
 
 <footer><div class="wrap">
-  <span>RuBlender: RMST 1.0 · created by @el6s · not affiliated with the Blender Foundation or Roblox Corporation.</span>
-  <span><a href="studio/">Studio</a> · <a href="https://github.com/rublender/rublender">GitHub</a> · <a href="https://github.com/rublender/rublender/releases">Releases</a></span>
+  <span>RuBlender: RMST · created by @el6s · not affiliated with the Blender Foundation or Roblox Corporation.</span>
+  <span><a href="studio/">Studio</a> · <a href="https://github.com/rublender/rublender">GitHub</a> · <a href="https://github.com/rublender/rublender/releases/tag/latest">Release notes</a></span>
 </div></footer>
+
+<script>
+(() => {
+  const REL = 'https://github.com/rublender/rublender/releases/download/latest/'
+  const P = [
+    { id: 'android', name: 'Android', file: 'RuBlender.apk', fmt: 'APK', req: 'Android 7.0 or newer',
+      icon: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+      steps: ['Download <b>RuBlender.apk</b> on your phone.', 'Open it and allow “Install unknown apps” for your browser if asked.', 'Tap <b>Install</b>, then open RuBlender: RMST.'] },
+    { id: 'ios', name: 'iOS', file: 'RuBlender.ipa', fmt: 'IPA · unsigned', req: 'iPhone &amp; iPad',
+      icon: '<rect x="6" y="2" width="12" height="20" rx="3.5"/><path d="M10 5h4"/>',
+      steps: ['Download <b>RuBlender.ipa</b>.', 'Install it with a sideloading tool such as AltStore or Sideloadly (the build is unsigned).', 'Trust the developer profile in Settings → General → VPN &amp; Device Management.'] },
+    { id: 'windows', name: 'Windows', file: 'RuBlender-Setup.exe', fmt: 'EXE installer', req: 'Windows 10 / 11 · 64-bit',
+      icon: '<path d="M3 5.5l8-1.2V11H3zM13 4l8-1.3V11h-8zM3 13h8v6.7l-8-1.2zM13 13h8v8.3L13 20z"/>',
+      steps: ['Download <b>RuBlender-Setup.exe</b>.', 'Run it. If SmartScreen appears, choose <b>More info → Run anyway</b>.', 'Launch RuBlender RMST from the Start menu.'] },
+    { id: 'mac', name: 'macOS', file: 'RuBlender.dmg', fmt: 'DMG · Intel', req: 'Intel build · runs on Apple Silicon via Rosetta',
+      icon: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+      steps: ['Download <b>RuBlender.dmg</b> and open it.', 'Drag RuBlender RMST into Applications.', 'The first time, right-click the app → <b>Open</b> (it is unsigned).'] },
+    { id: 'linux', name: 'Linux', file: 'RuBlender.AppImage', fmt: 'AppImage', req: 'Most 64-bit distributions',
+      icon: '<path d="M4 17l6-6-6-6M12 19h8"/>',
+      steps: ['Download <b>RuBlender.AppImage</b>.', 'Make it executable: <code>chmod +x RuBlender.AppImage</code>', 'Run it with a double-click or <code>./RuBlender.AppImage</code>.'] },
+  ]
+  const svg = d => `<svg viewBox="0 0 24 24">${d}</svg>`
+  const tabs = document.getElementById('tabs'), panes = document.getElementById('panes')
+  tabs.innerHTML = P.map(p => `<button class="tab" role="tab" id="t-${p.id}" aria-controls="p-${p.id}">${svg(p.icon)}<span>${p.name}</span></button>`).join('')
+  panes.innerHTML = P.map(p => `<div class="pane" role="tabpanel" id="p-${p.id}" aria-labelledby="t-${p.id}">
+    <div>
+      <h3>RuBlender: RMST for ${p.name}</h3>
+      <div class="ver"><span class="chip new">v1.1</span><span class="chip">Remastered</span><span class="chip latest">● Latest</span><span class="chip">${p.fmt}</span></div>
+      <p style="color:#b9c5e8;margin:0 0 20px">${p.req}</p>
+      <a class="btn" href="${REL + p.file}"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Download for ${p.name}</a>
+      <p class="meta" data-meta="${p.file}">${p.file}</p>
+    </div>
+    <div class="howto"><h4>HOW TO INSTALL</h4><ol>${p.steps.map(s => `<li>${s}</li>`).join('')}</ol></div>
+  </div>`).join('')
+  const select = id => P.forEach(p => {
+    const on = p.id === id
+    document.getElementById('t-' + p.id).setAttribute('aria-selected', on)
+    document.getElementById('p-' + p.id).classList.toggle('on', on)
+  })
+  tabs.addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) select(t.id.slice(2)) })
+  const ua = navigator.userAgent
+  select(/Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) ? 'ios' : /Mac/i.test(ua) ? 'mac' : /Linux/i.test(ua) ? 'linux' : 'windows')
+  // live file size + build date from the GitHub release
+  fetch('https://api.github.com/repos/rublender/rublender/releases/tags/latest').then(r => r.ok ? r.json() : null).then(rel => {
+    if (!rel) return
+    for (const a of rel.assets || []) {
+      const el = document.querySelector(`[data-meta="${a.name}"]`); if (!el) continue
+      const mb = (a.size / 1048576).toFixed(1), d = new Date(a.updated_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+      el.textContent = `${a.name} · ${mb} MB · built ${d}`
+    }
+  }).catch(() => {})
+})()
+</script>
 </body>
 </html>

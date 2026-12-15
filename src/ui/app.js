@@ -20,7 +20,7 @@ import { openAIPanel, attachApproval } from './ai.js'
 import { showSplash } from './splash.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-import { VERSION, APP_NAME } from '../version.js'
+import { VERSION, VERSION_NAME, APP_NAME } from '../version.js'
 export { VERSION }
 export const LOGO = '<img class="applogo" src="./icon-192.png" alt="">'
 
@@ -1036,7 +1036,7 @@ export class App {
   }
   about() {
     modal('About ' + APP_NAME, [
-      h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center' } }, h('img', { src: './icon-192.png', alt: '', style: { width: '72px', height: '72px', borderRadius: '16px', flex: 'none' } }), h('div', h('h3', { style: { margin: 0 } }, APP_NAME + ' ' + VERSION), h('p', { style: { margin: '2px 0' } }, 'Mobile-first 3D modeling & animation studio'))),
+      h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center' } }, h('img', { src: './icon-192.png', alt: '', style: { width: '72px', height: '72px', borderRadius: '16px', flex: 'none' } }), h('div', h('h3', { style: { margin: 0 } }, APP_NAME + ' ' + VERSION + ' (' + VERSION_NAME + ')'), h('p', { style: { margin: '2px 0' } }, 'Mobile-first 3D modeling & animation studio'))),
       h('p', 'Built with three.js. Runs in the browser, on Android & iOS (Capacitor) and on desktop (Electron).'),
       h('p', 'Created by @el6s. RuBlender is an independent project and is not affiliated with the Blender Foundation or Roblox Corporation.'),
     ])
