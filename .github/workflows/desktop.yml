@@ -8,6 +8,8 @@ on:
       - 'vite.config.js'
       - 'desktop/**'
       - '.github/workflows/desktop.yml'
+permissions:
+  contents: write
 jobs:
   package:
     strategy:
@@ -41,3 +43,21 @@ jobs:
             desktop-release/*.dmg
             desktop-release/*.AppImage
           if-no-files-found: error
+  release:
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+      - run: |
+          mkdir release
+          cp "$(find packages -name '*.exe' -print -quit)" release/RuBlender-Setup.exe
+          cp "$(find packages -name '*.dmg' -print -quit)" release/RuBlender.dmg
+          cp "$(find packages -name '*.AppImage' -print -quit)" release/RuBlender.AppImage
+          gh release view latest >/dev/null 2>&1 || gh release create latest --target "${GITHUB_SHA}" --title "RuBlender — latest builds" --notes "Latest Android, iOS, Windows, macOS and Linux builds, updated automatically." --latest
+          gh release upload latest release/* --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

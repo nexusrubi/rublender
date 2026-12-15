@@ -22,6 +22,7 @@ jobs:
           mkdir release
           cp "$(find packages -name '*.apk' -print -quit)" release/RuBlender.apk
           cp "$(find packages -name '*.ipa' -print -quit)" release/RuBlender.ipa
-          gh release create "mobile-${GITHUB_RUN_ID}" release/* --title "RuBlender mobile build" --notes "Android debug APK and unsigned iOS IPA." --latest
+          gh release view latest >/dev/null 2>&1 || gh release create latest --target "${GITHUB_SHA}" --title "RuBlender — latest builds" --notes "Latest Android, iOS, Windows, macOS and Linux builds, updated automatically." --latest
+          gh release upload latest release/* --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
