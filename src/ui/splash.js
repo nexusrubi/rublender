@@ -9,7 +9,7 @@ export async function showSplash(app) {
   let dlg
   const go = fn => () => { dlg.close(); fn() }
   const body = h('div',
-    h('div.splash-hero', h('div.ver', 'v' + ver), h('div.t', h('h1', 'Ru', h('span', 'Blender')), h('p', 'Model · Animate · Rig · Render — anywhere'))),
+    h('div.splash-hero', h('img.art', { src: './icon-512.png', alt: '' }), h('div.ver', 'v' + ver), h('div.t', h('h1', 'Ru', h('span', 'Blender'), h('i.rmst', 'RMST')), h('p', 'Model · Animate · Rig · Render — anywhere'))),
     h('div.splash-cols',
       h('div',
         h('h4', 'New File'),

@@ -20,9 +20,9 @@ import { openAIPanel, attachApproval } from './ai.js'
 import { showSplash } from './splash.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-import { VERSION } from '../version.js'
+import { VERSION, APP_NAME } from '../version.js'
 export { VERSION }
-export const LOGO = `<svg viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff7a00"/></linearGradient></defs><circle cx="18" cy="17" r="11" fill="url(#lg)"/><circle cx="18" cy="17" r="6.2" fill="#1c2a44"/><circle cx="18" cy="17" r="3.3" fill="#5aa0ff"/><path d="M2.5 13.5L13 7.5M4 18.5l9-4.5M6.5 23.5l7.5-3.5" stroke="url(#lg)" stroke-width="3.2" stroke-linecap="round"/></svg>`
+export const LOGO = '<img class="applogo" src="./icon-192.png" alt="">'
 
 const WORKSPACES = {
   Layout: { side: true, tl: 150, shading: 'solid', tab: 'object' },
@@ -86,7 +86,7 @@ export class App {
     this.redoBtn = ibtn('redo', 'Redo (Ctrl+Shift+Z)', () => this.redo())
     const top = h('header.topbar',
       h('button.ibtn.mobmenu', { title: 'Menu', html: icon('menu'), onclick: e => this.mobileMenu(e.currentTarget) }),
-      h('div.logo', { onclick: () => showSplash(this), title: 'Projects & splash', html: LOGO + '<b>Ru</b><span>Blender</span>' }),
+      h('div.logo', { onclick: () => showSplash(this), title: 'Projects & splash', html: LOGO + '<b>Ru</b><span>Blender</span><i class="rmst">RMST</i>' }),
       this.menubar, this.wsBar, h('span.spacer'),
       this.undoBtn, this.redoBtn,
       ibtn('save', 'Save (Ctrl+S)', () => this.save()),
@@ -134,7 +134,7 @@ export class App {
     this.sidebar = h('aside.sidebar', { dataset: { tab: 'props' } })
     this.workarea = h('main.workarea', this.vpArea, h('div.vsplit'), this.sidebar)
     this.tlSlot = h('div')
-    this.status = h('footer.statusbar', this.statusMsg = h('span.msg', ''), this.statusStats = h('span'), h('span.stats-wide', 'RuBlender ' + VERSION))
+    this.status = h('footer.statusbar', this.statusMsg = h('span.msg', ''), this.statusStats = h('span'), h('span.stats-wide', APP_NAME + ' ' + VERSION))
     this.mobilebar = h('nav.mobilebar',
       ...[['outliner', 'list', 'Outliner'], ['props', 'sliders', 'Properties'], ['add', 'plus', 'Add'], ['tools', 'wrench', 'Tools'], ['ai', 'ai', 'AI']].map(([id, ic, label]) =>
         h('button', { dataset: { mb: id }, onclick: e => this.mobileTab(id, e.currentTarget) }, h('span', { html: icon(ic) }), label)))
@@ -469,7 +469,7 @@ export class App {
         { label: 'Roblox R6 Workflow', icon: 'rig', action: () => this.r6Help() },
         '-',
         { label: 'Splash Screen', icon: 'home', action: () => showSplash(this) },
-        { label: 'About RuBlender', action: () => this.about() },
+        { label: 'About ' + APP_NAME, action: () => this.about() },
       ]
     }
     return []
@@ -746,7 +746,7 @@ export class App {
     this.vp.setShading(this.vp.shading)
     if (kind === 'r6') { this.vp.animateCam(new T.Vector3(7.5, 5.5, 8), new T.Vector3(0, 2.5, 0)); this.setWorkspace('Animation') }
     else this.vp.animateCam(new T.Vector3(10.5, 7.5, 6.5), new T.Vector3(0, 0.6, 0))
-    document.title = ed.projectName + ' — RuBlender'
+    document.title = ed.projectName + ' — ' + APP_NAME
   }
   async confirmNew(kind) {
     if (this.ed.dirty && !(await confirmBox('New file', 'Discard unsaved changes in the current scene?', 'Discard', true))) return
@@ -767,7 +767,7 @@ export class App {
       const data = JSON.stringify(serializeProject(ed))
       await projects.put({ id: this.projectId, name: ed.projectName, updated: Date.now(), thumb: await this.thumbnail(), size: data.length, data })
       ed.dirty = false
-      document.title = ed.projectName + ' — RuBlender'
+      document.title = ed.projectName + ' — ' + APP_NAME
       toast(`Saved “${ed.projectName}”`, 'ok')
       this.status_('Saved ' + ed.projectName)
     } catch (e) { toast('Save failed: ' + e.message, 'error') }
@@ -784,7 +784,7 @@ export class App {
     await this.loadData(rec.data)
     this.projectId = rec.auto ? rec.pid || null : rec.id
     if (!rec.auto) this.ed.projectName = rec.name
-    document.title = this.ed.projectName + ' — RuBlender'
+    document.title = this.ed.projectName + ' — ' + APP_NAME
   }
   async loadData(data) {
     if (this.ed.mode !== 'object') this.setMode('object')
@@ -1035,8 +1035,8 @@ export class App {
     ], { wide: true })
   }
   about() {
-    modal('About RuBlender', [
-      h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center' } }, h('div', { html: LOGO, style: { width: '56px', height: '56px' } }), h('div', h('h3', { style: { margin: 0 } }, 'RuBlender ' + VERSION), h('p', { style: { margin: '2px 0' } }, 'Mobile-first 3D modeling & animation studio'))),
+    modal('About ' + APP_NAME, [
+      h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center' } }, h('img', { src: './icon-192.png', alt: '', style: { width: '72px', height: '72px', borderRadius: '16px', flex: 'none' } }), h('div', h('h3', { style: { margin: 0 } }, APP_NAME + ' ' + VERSION), h('p', { style: { margin: '2px 0' } }, 'Mobile-first 3D modeling & animation studio'))),
       h('p', 'Built with three.js. Runs in the browser, on Android & iOS (Capacitor) and on desktop (Electron).'),
       h('p', 'Created by @el6s. RuBlender is an independent project and is not affiliated with the Blender Foundation or Roblox Corporation.'),
     ])

@@ -1,18 +1,24 @@
 {
   "appId": "studio.rublender.app",
-  "productName": "RuBlender",
+  "productName": "RuBlender RMST",
   "directories": {
     "output": "desktop-release"
   },
   "files": [
     "dist/**/*",
     "desktop/main.cjs",
-    "package.json"
+    "package.json",
+    "resources/icon.png"
   ],
   "win": {
-    "signAndEditExecutable": false
+    "signAndEditExecutable": false,
+    "icon": "resources/icon.png"
   },
   "mac": {
-    "identity": null
+    "identity": null,
+    "icon": "resources/icon.png"
+  },
+  "linux": {
+    "icon": "resources/icon.png"
   }
 }

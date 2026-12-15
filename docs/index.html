@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RuBlender — 3D modeling, R6 animation &amp; AI, in your pocket</title>
-<meta name="description" content="RuBlender is a Blender-style 3D studio for phones, tablets, desktop and the browser. Model, rig and animate Roblox R6 characters and build with AI over MCP.">
+<title>RuBlender: RMST — 3D modeling, R6 animation &amp; AI, in your pocket</title>
+<meta name="description" content="RuBlender: RMST is a Blender-style 3D studio for phones, tablets, desktop and the browser. Model, rig and animate Roblox R6 characters and build with AI over MCP.">
 <meta name="theme-color" content="#1d1d1d">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='36' cy='34' r='20' fill='%23e87d0d'/%3E%3Ccircle cx='36' cy='34' r='9' fill='%23fff'/%3E%3Ccircle cx='36' cy='34' r='5' fill='%23265787'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
 <style>
 :root{--bg:#161616;--panel:#232323;--panel2:#2b2b2b;--line:#353535;--text:#e6e6e6;--mut:#a3a3a3;--acc:#e87d0d;--acc2:#ff9f3a;--blue:#4772b3}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -17,6 +18,8 @@ header{position:sticky;top:0;z-index:20;background:#1d1d1dee;backdrop-filter:blu
 header .wrap{display:flex;align-items:center;gap:22px;height:58px}
 .logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.4px}
 .logo b{color:var(--acc)}
+.rmst{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;color:#fff;background:linear-gradient(135deg,#2fa8ff,#6a5cff);padding:3px 7px;border-radius:5px}
+.art-hero{width:min(300px,62vw);border-radius:28px;border:1px solid var(--line);box-shadow:0 24px 70px #000b,0 0 0 6px #ffffff08;margin:0 auto 26px;display:block}
 nav{display:flex;gap:18px;margin-left:auto;font-size:14px;color:var(--mut)}nav a:hover{color:var(--text)}
 .btn{display:inline-flex;align-items:center;gap:8px;background:var(--acc);color:#fff;font-weight:700;padding:11px 18px;border-radius:8px;border:0;font-size:15px;transition:background .15s,transform .15s;cursor:pointer}
 .btn:hover{background:var(--acc2);transform:translateY(-1px)}
@@ -65,14 +68,15 @@ footer{padding:34px 0;color:#8f8f8f;font-size:14px}footer .wrap{display:flex;gap
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="#"><svg width="26" height="26" viewBox="0 0 64 64"><circle cx="36" cy="34" r="20" fill="#e87d0d"/><path d="M6 30h22M10 20l16 10M14 42l14-8" stroke="#e87d0d" stroke-width="6" stroke-linecap="round"/><circle cx="36" cy="34" r="9" fill="#fff"/><circle cx="36" cy="34" r="5" fill="#265787"/></svg><span>Ru<b>Blender</b></span></a>
+  <a class="logo" href="#"><img src="img/icon-192.png" alt="" width="30" height="30" style="border-radius:8px"><span>Ru<b>Blender</b></span><i class="rmst">RMST</i></a>
   <nav><a href="#features">Features</a><a href="#r6">R6 Animation</a><a href="#ai">AI</a><a href="#downloads">Download</a><a href="https://github.com/rublender/rublender">GitHub</a></nav>
   <a class="btn sm" href="studio/">Open Studio</a>
 </div></header>
 
 <main>
 <div class="hero"><div class="wrap">
-  <span class="pill">RUBLENDER 1.0 · NOW REBUILT</span>
+  <img class="art-hero" src="img/rmst-art.jpg" alt="RuBlender: RMST — Remastered">
+  <span class="pill">RUBLENDER: RMST · REMASTERED</span>
   <h1>Blender-style 3D,<br><span>built for your phone.</span></h1>
   <p class="lead">Model, rig and animate Roblox R6 characters, import and export every common format, and let AI build alongside you over MCP. Free, in your browser, on Android, iOS, Windows, macOS and Linux.</p>
   <div class="cta"><a class="btn" href="studio/">Launch in browser →</a><a class="btn ghost" href="#downloads">Download apps</a></div>
@@ -147,7 +151,7 @@ footer{padding:34px 0;color:#8f8f8f;font-size:14px}footer .wrap{display:flex;gap
 </main>
 
 <footer><div class="wrap">
-  <span>RuBlender 1.0 · created by @el6s · not affiliated with the Blender Foundation or Roblox Corporation.</span>
+  <span>RuBlender: RMST 1.0 · created by @el6s · not affiliated with the Blender Foundation or Roblox Corporation.</span>
   <span><a href="studio/">Studio</a> · <a href="https://github.com/rublender/rublender">GitHub</a> · <a href="https://github.com/rublender/rublender/releases">Releases</a></span>
 </div></footer>
 </body>

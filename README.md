@@ -1,4 +1,4 @@
-# RuBlender
+# RuBlender: RMST
 
 **A Blender-style 3D modeling, rigging and animation studio built for phones, tablets, desktop and the browser.**
 

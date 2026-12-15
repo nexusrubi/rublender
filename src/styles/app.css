@@ -43,6 +43,8 @@ button { cursor: pointer }
 .logo { display: flex; align-items: center; gap: 7px; padding: 0 8px 0 2px; font-weight: 700; letter-spacing: .01em; white-space: nowrap; cursor: pointer; border-radius: 4px; height: 28px }
 .logo:hover { background: #ffffff10 }
 .logo svg { width: 22px; height: 22px }
+.logo .applogo { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 1px #ffffff1a }
+.rmst { font-style: normal; font-weight: 800; font-size: 10px; letter-spacing: .08em; color: #fff; background: linear-gradient(135deg, #2fa8ff, #6a5cff); padding: 2px 6px; border-radius: 4px; margin-left: 4px; vertical-align: middle; box-shadow: 0 0 0 1px #ffffff22 }
 .logo b { color: #fff } .logo span { color: var(--orange) }
 .menubar { display: flex; gap: 1px }
 .mbtn { background: none; border: 0; padding: 0 9px; height: 26px; border-radius: 4px; color: var(--text); white-space: nowrap }
@@ -249,6 +251,8 @@ dialog.splash { width: min(720px, calc(100vw - 16px)) }
 .splash .mbody { padding: 0 }
 .splash-hero { position: relative; height: 190px; background: radial-gradient(120% 140% at 80% 10%, #ff9a1f55, transparent 55%), radial-gradient(120% 140% at 10% 100%, #3d82e066, transparent 60%), linear-gradient(135deg, #1c2333, #121418); display: flex; align-items: flex-end; padding: 18px 20px; overflow: hidden }
 .splash-hero canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.splash-hero .art { position: absolute; right: 0; top: 0; height: 100%; aspect-ratio: 1; object-fit: cover; -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%); mask-image: linear-gradient(90deg, transparent, #000 35%) }
+.splash-hero .rmst { font-size: 13px; padding: 3px 8px; border-radius: 6px; margin-left: 10px; position: relative; top: -4px }
 .splash-hero .t { position: relative; z-index: 1 }
 .splash-hero h1 { margin: 0; font-size: 34px; letter-spacing: -.02em; color: #fff } .splash-hero h1 span { color: var(--orange) }
 .splash-hero p { margin: 2px 0 0; color: #c9d1e3 }
@@ -322,7 +326,7 @@ dialog.splash { width: min(720px, calc(100vw - 16px)) }
   .timeline .hide-m { display: none }
 }
 .topbar .mobmenu { display: none }
-@media (max-width: 420px) { .logo b, .logo span { display: none } }
+@media (max-width: 420px) { .logo b, .logo span, .logo .rmst { display: none } }
 .sheet-backdrop { position: fixed; inset: 0; z-index: 499; background: #0006; display: none }
 .sheet-backdrop.show { display: block }
 
