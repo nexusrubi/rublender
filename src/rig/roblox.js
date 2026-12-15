@@ -265,19 +265,69 @@ function robloxMaterial(mat) {
 const PARTICLE_TEX = { circle: 'rbxasset://textures/particles/sparkles_main.dds', star: 'rbxasset://textures/particles/sparkles_main.dds', spark: 'rbxasset://textures/particles/fire_sparks_main.dds', flame: 'rbxasset://textures/particles/fire_main.dds', smoke: 'rbxasset://textures/particles/smoke_main.dds' }
 
 /** Roblox instances for one scene mesh (approximated by a Part / WedgePart). */
+const EXACT = { Cube: 1, 'UV Sphere': 1, Cylinder: 1, Wedge: 1, Plane: 1 }
+const MAX_TRIS = 10000
+
 function meshPart(m) {
   m.updateWorldMatrix(true, false)
+  const d = rb(m), mat = Array.isArray(m.material) ? m.material[0] : m.material
+  const look = { color: '#' + (mat?.color?.getHexString() || 'a3a2a5'), material: robloxMaterial(mat), transparency: mat?.transparent ? 1 - mat.opacity : 0, reflectance: mat?.metalness > 0.8 ? 0.2 : 0 }
+  const s = new T.Vector3(); m.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), s)
+  const exact = d.prim && EXACT[d.prim.type] && !d.mods?.length &&
+    (d.prim.type !== 'UV Sphere' || (Math.abs(s.x - s.y) < 1e-3 && Math.abs(s.y - s.z) < 1e-3)) &&
+    (d.prim.type !== 'Cylinder' || Math.abs(s.x - s.z) < 1e-3)
+  const tris = triCount(m.geometry)
+  if (!exact && tris > 0 && tris <= MAX_TRIS) return triangleModel(m, look)
+  // simple shapes (or huge meshes) become one part
   const g = m.geometry; g.computeBoundingBox()
   const bb = g.boundingBox, center = bb.getCenter(new T.Vector3()), size = bb.getSize(new T.Vector3())
-  const s = new T.Vector3(); m.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), s)
   size.multiply(new T.Vector3(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)))
-  const type = SHAPE_OF[rb(m).prim?.type] || 'Block'
+  const type = SHAPE_OF[d.prim?.type] || 'Block'
   let cf = rigid(m.matrixWorld, center), dims = size.toArray(), cls = 'Part', shape = 1
-  if (type === 'Ball') { const d = Math.max(...dims); dims = [d, d, d]; shape = 0 }
-  else if (type === 'Cylinder') { const d = Math.max(size.x, size.z); dims = [size.y, d, d]; shape = 2; cf = cf.multiply(new T.Matrix4().makeRotationZ(Math.PI / 2)) }
+  if (type === 'Ball') { const dd = Math.max(...dims); dims = [dd, dd, dd]; shape = 0 }
+  else if (type === 'Cylinder') { const dd = Math.max(size.x, size.z); dims = [size.y, dd, dd]; shape = 2; cf = cf.multiply(new T.Matrix4().makeRotationZ(Math.PI / 2)) }
   else if (type === 'Wedge') cls = 'WedgePart'
-  const mat = Array.isArray(m.material) ? m.material[0] : m.material
-  return part(cls, { name: m.name, cframe: cf, size: dims, shape, color: '#' + (mat?.color?.getHexString() || 'a3a2a5'), material: robloxMaterial(mat), transparency: mat?.transparent ? 1 - mat.opacity : 0, reflectance: mat?.metalness > 0.8 ? 0.2 : 0 })
+  return part(cls, { name: m.name, cframe: cf, size: dims, shape, ...look })
+}
+
+function triCount(g) { return (g.index ? g.index.count : g.getAttribute('position')?.count || 0) / 3 }
+
+/** Rebuild an arbitrary mesh in Roblox: every triangle = 2 thin WedgeParts, grouped in a Model. */
+function triangleModel(m, look) {
+  const g = m.geometry, pos = g.getAttribute('position'), idx = g.index
+  const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3()
+  const parts = []
+  const n = triCount(g)
+  for (let t = 0; t < n; t++) {
+    const i0 = idx ? idx.getX(t * 3) : t * 3, i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1, i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2
+    A.fromBufferAttribute(pos, i0).applyMatrix4(m.matrixWorld)
+    B.fromBufferAttribute(pos, i1).applyMatrix4(m.matrixWorld)
+    C.fromBufferAttribute(pos, i2).applyMatrix4(m.matrixWorld)
+    for (const w of triangleWedges(A.clone(), B.clone(), C.clone())) parts.push(part('WedgePart', { name: 'Tri', cframe: w.cf, size: w.size, ...look }))
+  }
+  return new Inst('Model', { Name: P.string(m.name) }, parts)
+}
+
+const THICK = 0.05
+/** Classic two-wedge triangle (longest edge split by the foot of the opposite corner). */
+function triangleWedges(a, b, c) {
+  let ab = b.clone().sub(a), ac = c.clone().sub(a), bc = c.clone().sub(b)
+  const abd = ab.dot(ab), acd = ac.dot(ac), bcd = bc.dot(bc)
+  if (abd > acd && abd > bcd) [c, a] = [a, c]
+  else if (acd > bcd && acd > abd) [a, b] = [b, a]
+  ab = b.clone().sub(a); ac = c.clone().sub(a); bc = c.clone().sub(b)
+  const right = ac.clone().cross(ab)
+  if (right.lengthSq() < 1e-12) return [] // degenerate
+  right.normalize()
+  const up = bc.clone().cross(right).normalize(), back = bc.clone().normalize()
+  const height = Math.abs(ab.dot(up))
+  if (height < 1e-5) return []
+  const mk = (p, x, y, z) => new T.Matrix4().makeBasis(x, y, z).setPosition(p)
+  const out = []
+  const l0 = Math.abs(ab.dot(back)), l1 = Math.abs(ac.dot(back))
+  if (l0 > 1e-5) out.push({ cf: mk(a.clone().add(b).multiplyScalar(0.5), right, up, back), size: [THICK, height, l0] })
+  if (l1 > 1e-5) out.push({ cf: mk(a.clone().add(c).multiplyScalar(0.5), right.clone().negate(), up, back.clone().negate()), size: [THICK, height, l1] })
+  return out
 }
 
 function vfxPart(o) {
