@@ -2,7 +2,7 @@ import { h } from './dom.js'
 import { icon } from './icons.js'
 import { isNode, rb } from '../core/editor.js'
 
-const KIND_ICON = { mesh: 'mesh', light: 'light', camera: 'camera', empty: 'empty', rig: 'rig', bone: 'bone' }
+const KIND_ICON = { mesh: 'mesh', light: 'light', camera: 'camera', empty: 'empty', rig: 'rig', bone: 'bone', vfx: 'sparkles', sound: 'sound' }
 export const kindIcon = o => {
   const d = rb(o)
   if (d.kind === 'light') return { sun: 'sun', spot: 'spot' }[d.light?.type] || 'light'

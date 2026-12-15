@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { cloneTree, isNode, rb } from '../core/editor.js'
+import { cloneTree, isNode, rb, DECOR_KINDS } from '../core/editor.js'
 
 /** Strip viewport helpers and runtime objects from a cloned tree. */
 export function stripRuntime(root, { lights = false } = {}) {
@@ -17,8 +17,15 @@ export function serializeProject(ed) {
     format: 'rublender', version: 2, app: 'RuBlender',
     name: ed.projectName, frame: ed.frame, start: ed.start, end: ed.end, fps: ed.fps,
     activeCamera: ed.activeCamera,
+    assets: usedAssets(ed),
     scene: w.toJSON(),
   }
+}
+
+function usedAssets(ed) {
+  const out = {}
+  for (const o of ed.nodes()) { const a = rb(o).sfx?.asset; if (a && ed.assets[a]) out[a] = ed.assets[a] }
+  return out
 }
 
 export async function loadProject(ed, data) {
@@ -33,12 +40,13 @@ export async function loadProject(ed, data) {
   ed.scene.add(world)
   Object.assign(ed, { projectName: data.name || 'Untitled', frame: data.frame || 1, start: data.start ?? 1, end: data.end || 120, fps: data.fps || 24, activeCamera: data.activeCamera })
   world.userData.env ??= { background: '#3a3a3a', ambient: 0.3 }
+  ed.assets = { ...(data.assets || {}) }
   world.traverse(o => {
     if (!isNode(o)) return
     rb(o).keys ??= {}
     if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (rb(o).mods?.length) { o.__base = o.geometry; ed.rebuildMesh(o) } }
   })
-  world.traverse(o => { if (isNode(o) && ['light', 'camera', 'empty', 'rig'].includes(rb(o).kind)) ed.decorate(o) })
+  world.traverse(o => { if (isNode(o) && DECOR_KINDS.includes(rb(o).kind)) ed.decorate(o) })
   ed.evaluate()
   ed.emit('change'); ed.emit('select'); ed.emit('frame')
 }

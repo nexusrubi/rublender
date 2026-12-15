@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { updateVfx } from '../fx/vfx.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
@@ -134,6 +135,9 @@ export class Viewport {
       }
     }
     if (this.controls.enabled && this.controls.update()) this.dirty = true
+    // particle effects: loop live while editing, follow the timeline while playing / rendering
+    this._live = (this._live || 0) + dt
+    if (updateVfx(ed, { live: ed.playing || this.vfxTimeline ? undefined : this._live })) this.dirty = true
     if (this.ed.editMode?.active) this.ed.editMode.tick?.()
     if (!this.dirty) { this.drawNav(); return }
     this.dirty = false

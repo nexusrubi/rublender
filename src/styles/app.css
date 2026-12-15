@@ -335,3 +335,20 @@ dialog.splash { width: min(720px, calc(100vw - 16px)) }
 .approve h4 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px } .approve h4 .ico { color: var(--orange) }
 .approve pre { max-height: 120px; overflow: auto; background: #161616; border-radius: 6px; padding: 8px; font-size: 11px; margin: 8px 0; white-space: pre-wrap; word-break: break-all }
 .approve .brow { margin-top: 8px }
+
+/* ---------- material & texture pickers ---------- */
+.matgrid, .texgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 5px; margin: 4px 0 6px }
+.matgrid button, .texgrid button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px 4px; border-radius: 7px; background: var(--btn-dark); border: 1px solid transparent; color: var(--text); font-size: 10.5px; line-height: 1.15; min-width: 0 }
+.matgrid button:hover, .texgrid button:hover { background: #474747 }
+.matgrid button.on, .texgrid button.on { border-color: var(--active); background: #4a3b22 }
+.matgrid i, .texgrid i { width: 36px; height: 36px; border-radius: 50%; background-size: 160%; background-blend-mode: multiply; box-shadow: inset 0 -6px 10px #0006, inset 0 4px 8px #fff3; display: block }
+.texgrid i { border-radius: 6px; background-size: cover; box-shadow: inset 0 0 0 1px #0006 }
+.texgrid i.none { background: repeating-linear-gradient(45deg, #2a2a2a 0 6px, #333 6px 12px) }
+.matgrid span, .texgrid span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.vfxgrid .sw { width: 34px; height: 34px; border-radius: 50%; display: block; box-shadow: 0 0 12px #fff2, inset 0 -6px 10px #0005 }
+.sfxgrid button span:first-child { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #2fbf9a33; color: #6fe3c2 }
+.sfxgrid button span:first-child svg { width: 15px; height: 15px }
+.pair { display: flex; gap: 4px; flex: 1; min-width: 0 }
+.pair > * { flex: 1; min-width: 0 }
+.pair input.color { height: 26px }
+.btn.accent { background: var(--accent, #2f7bff); color: #fff }

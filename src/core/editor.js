@@ -1,7 +1,13 @@
 import * as T from 'three'
+import { ensureUV } from './textures.js'
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js'
 import { buildPrimitive, primLift, PRIM_ALIASES } from './primitives.js'
 import { applyModifiers } from './meshops.js'
+import { createEmitter, vfxParams } from '../fx/vfx.js'
+import { SFX_PRESETS, sfxDuration } from '../fx/sfx.js'
+
+/** Node kinds whose viewport helpers / runtime children are rebuilt by decorate(). */
+export const DECOR_KINDS = ['light', 'camera', 'empty', 'rig', 'vfx', 'sound']
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 export const isNode = o => !!o?.userData?.rb
@@ -31,6 +37,7 @@ export class Editor {
     this.dirty = false
     this.settings = { snap: false, snapStep: 0.25, xray: false }
     this.world.userData.env = { background: '#3a3a3a', ambient: 0.6 }
+    this.assets = {} // id -> dataURL (imported audio / images), saved with the project
   }
 
   // ---------- events ----------
@@ -107,6 +114,27 @@ export class Editor {
     this.attach(g, opts.parent)
     return g
   }
+  /** Particle effect (fire, smoke, sparkles…). params override the preset. */
+  addVfx(preset = 'Fire', opts = {}) {
+    const g = new T.Group(); g.name = opts.name || preset
+    this.register(g, 'vfx', { vfx: vfxParams(preset, opts.params || {}) })
+    g.position.copy(opts.position ? new T.Vector3(...opts.position) : this.cursor?.clone() ?? new T.Vector3())
+    this.decorate(g)
+    this.attach(g, opts.parent)
+    return g
+  }
+  /** Sound effect clip placed on the timeline. sfx: { preset | recipe | asset, frame, volume, pitch, loop } */
+  addSound(preset = 'Coin', opts = {}) {
+    const g = new T.Group(); g.name = opts.name || (preset + ' Sound')
+    const sfx = { preset, frame: this.frame, volume: 1, pitch: 1, loop: false, ...(opts.sfx || {}) }
+    if (!sfx.asset) sfx.duration = sfxDuration(sfx.recipe?.layers ? sfx.recipe : SFX_PRESETS[sfx.preset] || { layers: [] })
+    this.register(g, 'sound', { sfx })
+    g.position.copy(opts.position ? new T.Vector3(...opts.position) : this.cursor?.clone() ?? new T.Vector3())
+    g.position.y += opts.position ? 0 : 1
+    this.decorate(g)
+    this.attach(g, opts.parent)
+    return g
+  }
   attach(o, parent) {
     (parent && isNode(parent) ? parent : this.world).add(o)
     return o
@@ -149,6 +177,34 @@ export class Editor {
       lines.userData.helper = true
       g.add(lines)
       const pick = new T.Mesh(new T.ConeGeometry(w * 1.2, 1.2, 4).rotateX(-Math.PI / 2).translate(0, 0, -0.6), new T.MeshBasicMaterial({ visible: false }))
+      pick.userData.helper = true; pick.userData.pick = true
+      g.add(pick)
+    } else if (d.kind === 'vfx') {
+      const em = createEmitter(d.vfx)
+      g.add(em)
+      if (d.vfx.light) {
+        const pl = new T.PointLight(d.vfx.colors?.[0] || '#ffaa44', d.vfx.lightIntensity ?? 6, 8, 2)
+        pl.userData.runtime = true; pl.userData.vfxLight = true; pl.position.y = 0.4
+        g.add(pl)
+      }
+      const r = Math.max(0.15, (d.vfx.area || 0.2))
+      const pts = []
+      for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, b = (i + 1) / 24 * Math.PI * 2; pts.push(Math.cos(a) * r, 0, Math.sin(a) * r, Math.cos(b) * r, 0, Math.sin(b) * r) }
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; pts.push(0, 0, 0, Math.cos(a) * 0.25, 0.35, Math.sin(a) * 0.25) }
+      const lines = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(pts, 3)), helperMat.line)
+      lines.userData.helper = true
+      g.add(lines)
+      const pick = new T.Mesh(new T.SphereGeometry(Math.max(0.3, r), 8, 6), new T.MeshBasicMaterial({ visible: false }))
+      pick.userData.helper = true; pick.userData.pick = true
+      g.add(pick)
+    } else if (d.kind === 'sound') {
+      // speaker icon: box + cone + sound waves
+      const pts = [-0.12, -0.1, 0, -0.12, 0.1, 0, -0.12, 0.1, 0, 0, 0.1, 0, 0, 0.1, 0, 0.16, 0.24, 0, 0.16, 0.24, 0, 0.16, -0.24, 0, 0.16, -0.24, 0, 0, -0.1, 0, 0, -0.1, 0, -0.12, -0.1, 0]
+      for (const R of [0.3, 0.42]) for (let i = 0; i < 8; i++) { const a = -0.8 + i / 8 * 1.6, b = -0.8 + (i + 1) / 8 * 1.6; pts.push(0.1 + Math.cos(a) * R, Math.sin(a) * R, 0, 0.1 + Math.cos(b) * R, Math.sin(b) * R, 0) }
+      const lines = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(pts, 3)), helperMat.line)
+      lines.userData.helper = true; lines.userData.billboard = true
+      g.add(lines)
+      const pick = new T.Mesh(new T.SphereGeometry(0.3, 8, 6), new T.MeshBasicMaterial({ visible: false }))
       pick.userData.helper = true; pick.userData.pick = true
       g.add(pick)
     } else if (d.kind === 'empty' || d.kind === 'rig') {
@@ -214,7 +270,7 @@ export class Editor {
       o.parent.add(c)
       return c
     })
-    copies.forEach(c => c.traverse(n => isNode(n) && ['light', 'camera', 'empty', 'rig'].includes(rb(n).kind) && this.decorate(n)))
+    copies.forEach(c => c.traverse(n => isNode(n) && DECOR_KINDS.includes(rb(n).kind) && this.decorate(n)))
     this.selection = copies; this.active = copies.at(-1) || null
     this.emit('change'); this.emit('select')
     return copies
@@ -233,6 +289,7 @@ export class Editor {
     const next = d.mods?.length ? applyModifiers(base, d.mods) : base
     m.geometry = next
     if (prev !== next && prev !== base) prev.dispose()
+    ensureUV(m)
   }
   setBaseGeometry(m, geo) {
     if (m.__base && m.__base !== m.geometry) m.__base.dispose()
@@ -281,7 +338,7 @@ export class Editor {
     disposeTree(this.world, true)
     this.world = w
     this.scene.add(w)
-    w.traverse(o => { if (isNode(o) && ['light', 'camera', 'empty', 'rig'].includes(rb(o).kind)) this.decorate(o) })
+    w.traverse(o => { if (isNode(o) && DECOR_KINDS.includes(rb(o).kind)) this.decorate(o) })
     Object.assign(this, { frame: s.frame, start: s.start, end: s.end, fps: s.fps, activeCamera: s.activeCamera })
     this.selection = s.sel.map(id => this.byId(id)).filter(Boolean)
     this.active = s.active ? this.byId(s.active) : null

@@ -3,6 +3,10 @@ import { rb, isNode, EASINGS } from '../core/editor.js'
 import { PRIMS, PRIM_ALIASES } from '../core/primitives.js'
 import { MODIFIERS } from '../core/meshops.js'
 import { fromArrays } from '../core/meshops.js'
+import { VFX_PRESETS, VFX_SHAPES, vfxParams } from '../fx/vfx.js'
+import { SFX_NAMES, SFX_PRESETS, sfxDuration } from '../fx/sfx.js'
+import { MATERIALS, PATTERN_NAMES, applyMaterial as applyRbxMaterial, setTexture } from '../core/textures.js'
+import { PREFABS, buildPrefab } from '../core/prefabs.js'
 import { buildR6, rigBones, applyPreset, resetPose, PRESETS, R6_PARTS } from '../rig/r6.js'
 
 const r3 = v => v.toArray().slice(0, 3).map(x => +(+x).toFixed(4))
@@ -36,9 +40,43 @@ export function describeNode(ed, o) {
   }
   if (d.kind === 'light') Object.assign(out, { light: d.light.type, intensity: d.light.intensity, color: d.light.color })
   if (d.kind === 'bone') out.bone = d.bone.part
+  if (d.kind === 'vfx') out.vfx = { preset: d.vfx.preset, rate: d.vfx.rate, burst: d.vfx.burst, colors: d.vfx.colors, shape: d.vfx.shape, start_frame: d.vfx.startFrame }
+  if (d.kind === 'sound') out.sfx = { preset: d.sfx.preset, frame: d.sfx.frame, volume: d.sfx.volume, pitch: d.sfx.pitch, duration: +(d.sfx.duration || 0).toFixed(2), custom: !!d.sfx.recipe, imported: !!d.sfx.asset }
+  if (o.isMesh) { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m?.userData.rbxMaterial) out.material_type = m.userData.rbxMaterial; if (m?.userData.tex) out.texture = m.userData.tex.pattern || 'image' }
   const keys = Object.keys(d.keys || {})
   if (keys.length) out.keyframes = keys.map(Number).sort((a, b) => a - b)
   return out
+}
+
+const VFX_NUM = { rate: [0, 500], burst: [0, 3000], spread: [0, 180], gravity: [-100, 100], drag: [0, 50], spin: [-2000, 2000], swirl: [-50, 50], area: [0, 50], seed: [0, 1e6], lightIntensity: [0, 200] }
+const VFX_PAIR = { lifetime: [0.02, 30], speed: [-100, 100], size: [0, 100], opacity: [0, 1] }
+function cleanVfx(params = {}) {
+  if (typeof params !== 'object') throw Error('params must be an object')
+  const out = {}
+  for (const [k, v] of Object.entries(params)) {
+    if (VFX_NUM[k]) { if (typeof v !== 'number' || !Number.isFinite(v)) throw Error(k + ' must be a number'); out[k] = Math.min(VFX_NUM[k][1], Math.max(VFX_NUM[k][0], v)) }
+    else if (VFX_PAIR[k]) { const a = Array.isArray(v) ? v : [v, v]; if (a.length !== 2 || !a.every(x => typeof x === 'number' && Number.isFinite(x))) throw Error(k + ' must be [start, end] numbers'); out[k] = a.map(x => Math.min(VFX_PAIR[k][1], Math.max(VFX_PAIR[k][0], x))) }
+    else if (k === 'colors') { const a = Array.isArray(v) ? v : [v, v]; out.colors = [color(a[0]), color(a[1] ?? a[0])] }
+    else if (k === 'shape') { if (!VFX_SHAPES.includes(v)) throw Error('shape: ' + VFX_SHAPES.join(', ')); out.shape = v }
+    else if (k === 'color_mode') out.colorMode = v === 'random' ? 'random' : 'life'
+    else if (['additive', 'light', 'preroll', 'enabled'].includes(k)) out[k] = !!v
+    else throw Error('Unknown VFX param "' + k + '". Params: ' + [...Object.keys(VFX_NUM), ...Object.keys(VFX_PAIR), 'colors', 'shape', 'color_mode', 'additive', 'light', 'preroll', 'enabled'].join(', '))
+  }
+  return out
+}
+const WAVES = ['sine', 'square', 'saw', 'triangle', 'noise']
+function cleanRecipe(layers) {
+  if (!Array.isArray(layers) || !layers.length || layers.length > 8) throw Error('layers: 1–8 sound layers')
+  const n = (v, lo, hi, d) => v == null ? d : (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : (() => { throw Error('sound layer values must be numbers') })())
+  return { layers: layers.map(L => {
+    if (!WAVES.includes(L?.wave)) throw Error('layer.wave: ' + WAVES.join(', '))
+    const o = { wave: L.wave, f0: n(L.f0, 20, 12000, 440), dur: n(L.dur, 0.01, 10, 0.3), vol: n(L.vol, 0, 1, 0.4), t0: n(L.t0, 0, 10, 0), attack: n(L.attack, 0.001, 5, 0.004), decay: n(L.decay, 0, 10, 1.6) }
+    o.f1 = n(L.f1, 20, 12000, o.f0)
+    if (L.vibrato) o.vibrato = { rate: n(L.vibrato.rate, 0, 100, 6), depth: n(L.vibrato.depth, 0, 2000, 10) }
+    if (L.filter) { if (!['lowpass', 'highpass', 'bandpass'].includes(L.filter.type)) throw Error('filter.type: lowpass, highpass, bandpass'); o.filter = { type: L.filter.type, freq: n(L.filter.freq, 20, 20000, 1000), q: n(L.filter.q, 0.1, 30, 0.7) }; if (L.filter.f1 != null) o.filter.f1 = n(L.filter.f1, 20, 20000, 1000) }
+    if (L.arp) { if (!Array.isArray(L.arp) || L.arp.length > 32) throw Error('arp: up to 32 semitone offsets'); o.arp = L.arp.map(x => n(x, -48, 48, 0)); o.arpRate = n(L.arp_rate ?? L.arpRate, 0.01, 2, 0.08) }
+    return o
+  }) }
 }
 
 export function createExecutor(ed, vp, ui) {
@@ -77,6 +115,15 @@ export function createExecutor(ed, vp, ui) {
     }
     const mats = Array.isArray(o.material) ? o.material : [o.material]
     for (const m of mats) {
+      if (a.material_type) { if (!MATERIALS[a.material_type]) throw Error('material_type: ' + Object.keys(MATERIALS).join(', ')); if (a.color !== undefined) m.color.set(color(a.color)); applyRbxMaterial(o, m, a.material_type, { keepColor: a.color !== undefined }) }
+      if (a.texture !== undefined) {
+        if (a.texture === 'none' || a.texture === null) setTexture(o, m, null)
+        else {
+          if (!PATTERN_NAMES.includes(a.texture)) throw Error('texture: none, ' + PATTERN_NAMES.join(', '))
+          const tc = Array.isArray(a.texture_colors) ? a.texture_colors.map(color) : []
+          setTexture(o, m, { pattern: a.texture, scale: Math.min(50, Math.max(0.05, +a.texture_scale || 1)), bump: Math.min(1, Math.max(0, a.bump ?? 0.3)), a: tc[0], b: tc[1], seed: a.seed | 0 })
+        }
+      } else if (a.texture_scale && m.userData.tex) setTexture(o, m, { ...m.userData.tex, scale: Math.min(50, Math.max(0.05, +a.texture_scale)) })
       if (a.color !== undefined) m.color.set(color(a.color))
       if (a.roughness != null) m.roughness = Math.min(1, Math.max(0, +a.roughness))
       if (a.metalness != null) m.metalness = Math.min(1, Math.max(0, +a.metalness))
@@ -103,6 +150,8 @@ export function createExecutor(ed, vp, ui) {
       timeline: { frame: ed.frame, start: ed.start, end: ed.end, fps: ed.fps },
       shapes: [...Object.keys(PRIMS), ...Object.keys(PRIM_ALIASES)],
       modifiers: Object.keys(MODIFIERS), presets: Object.keys(PRESETS), easings: EASINGS,
+      vfx_presets: Object.keys(VFX_PRESETS), sfx_presets: SFX_NAMES, prefabs: Object.keys(PREFABS),
+      material_types: Object.keys(MATERIALS), textures: PATTERN_NAMES,
       units: 'meters (1 R6 stud = 1 unit); rotations are XYZ Euler radians; Y is up',
     }),
     create: a => {
@@ -112,6 +161,9 @@ export function createExecutor(ed, vp, ui) {
       else if (kind === 'camera') o = ed.addCamera({ name: a.name, position: vec(a.position, 'position'), target: vec(a.target, 'target') })
       else if (kind === 'empty') o = ed.addEmpty({ name: a.name, position: vec(a.position, 'position') })
       else if (kind === 'rig' || a.shape === 'R6 Rig') o = buildR6(ed, { name: a.name, position: vec(a.position, 'position') })
+      else if (kind === 'vfx') return actions.vfx(a)
+      else if (kind === 'sound') return actions.sfx(a)
+      else if (kind === 'prefab') return actions.prefab(a)
       else {
         const shape = PRIM_ALIASES[a.shape] || a.shape || 'Cube'
         if (!PRIMS[shape] && shape !== 'Triangle') throw Error('Unknown shape. Use one of: ' + Object.keys(PRIMS).join(', '))
@@ -121,6 +173,51 @@ export function createExecutor(ed, vp, ui) {
       applyMaterial(o, a)
       if (a.parent) ed.setParent(o, find(a.parent), false)
       return { ok: true, name: o.name }
+    },
+    vfx: a => {
+      const existing = a.name && ed.findAll(a.name).find(o => rb(o).kind === 'vfx')
+      if (a.preset && !VFX_PRESETS[a.preset]) throw Error('VFX presets: ' + Object.keys(VFX_PRESETS).join(', '))
+      const over = cleanVfx(a.params)
+      if (a.frame != null) over.startFrame = a.frame | 0
+      let o
+      if (existing) { o = existing; rb(o).vfx = a.preset ? vfxParams(a.preset, { startFrame: rb(o).vfx.startFrame, ...over }) : Object.assign(rb(o).vfx, over); if (rb(o).vfx.startFrame == null) delete rb(o).vfx.startFrame; ed.decorate(o) }
+      else o = ed.addVfx(a.preset || 'Sparkles', { name: a.name, position: vec(a.position, 'position') || [0, 0, 0], params: over })
+      applyPose(o, { ...a, position: existing ? a.position : undefined })
+      if (a.parent) ed.setParent(o, find(a.parent), false)
+      vp.refreshLights()
+      return { ok: true, name: o.name, vfx: rb(o).vfx }
+    },
+    sfx: a => {
+      const existing = a.name && ed.findAll(a.name).find(o => rb(o).kind === 'sound')
+      if (a.preset && !SFX_PRESETS[a.preset]) throw Error('SFX presets: ' + SFX_NAMES.join(', ') + ' — or pass "layers" to design a custom sound')
+      const sfx = existing ? rb(existing).sfx : { preset: a.preset || 'Blip', frame: ed.frame, volume: 1, pitch: 1, loop: false }
+      if (a.preset) { sfx.preset = a.preset; delete sfx.recipe; delete sfx.asset }
+      if (a.layers) { sfx.recipe = cleanRecipe(a.layers); sfx.preset = a.sound_name || a.name || 'Custom'; delete sfx.asset }
+      if (a.frame != null) sfx.frame = Math.max(0, a.frame | 0)
+      if (a.volume != null) sfx.volume = Math.min(4, Math.max(0, +a.volume || 0))
+      if (a.pitch != null) sfx.pitch = Math.min(4, Math.max(0.1, +a.pitch || 1))
+      if (a.loop != null) sfx.loop = !!a.loop
+      if (!sfx.asset) sfx.duration = sfxDuration(sfx.recipe || SFX_PRESETS[sfx.preset] || { layers: [] })
+      const o = existing || ed.addSound(sfx.preset, { name: a.name, position: vec(a.position, 'position') || [0, 1, 0], sfx })
+      const end = sfx.frame + Math.ceil(sfx.duration * ed.fps / (sfx.pitch || 1))
+      if (end > ed.end && end < 3600) ed.end = end
+      return { ok: true, name: o.name, frame: sfx.frame, duration: +sfx.duration.toFixed(2) }
+    },
+    prefab: a => {
+      const name = a.preset || a.prefab || a.shape
+      if (!PREFABS[name]) throw Error('Prefabs: ' + Object.keys(PREFABS).join(', '))
+      const o = buildPrefab(ed, name, { position: vec(a.position, 'position') || [0, 0, 0] })
+      if (a.name) o.name = ed.uniqueName(a.name)
+      applyPose(o, { ...a, position: undefined })
+      vp.refreshLights()
+      return { ok: true, name: o.name, parts: o.children.filter(isNode).map(c => c.name) }
+    },
+    export_roblox: a => {
+      if (!ui?.exportRoblox) throw Error('Export is not available here')
+      const kind = { rig: 'rbxm', scene: 'scene', animation: 'anim', lua: 'lua' }[a.type || 'scene']
+      if (!kind) throw Error('type: scene | rig | animation | lua')
+      Promise.resolve(ui.exportRoblox(kind)).catch(() => { })
+      return { ok: true, note: 'The file is being saved on the user\'s device (' + kind + ')' }
     },
     transform: a => { const o = find(a.name); applyPose(o, a); return { ok: true, ...describeNode(ed, o) } },
     material: a => { const o = find(a.name); applyMaterial(o, a); return { ok: true, name: o.name } },
@@ -248,7 +345,7 @@ export function createExecutor(ed, vp, ui) {
       const results = []
       try {
         ops.forEach((op, i) => {
-          if (op?.action === 'batch' || op?.action === 'screenshot') throw Error(`operations[${i}]: ${op.action} not allowed in batch`)
+          if (op?.action === 'batch' || op?.action === 'screenshot' || op?.action === 'export_roblox') throw Error(`operations[${i}]: ${op.action} not allowed in batch`)
           try { results.push(actions[op.action] ? actions[op.action](op) : (() => { throw Error('Unknown action ' + op.action) })()) }
           catch (e) { throw Error(`operations[${i}] (${op?.action}): ${e.message}`) }
         })
@@ -262,7 +359,7 @@ export function createExecutor(ed, vp, ui) {
 
   return function execute(a) {
     const result = run(a)
-    if (a.action !== 'inspect' && a.action !== 'screenshot' && a.action !== 'undo') {
+    if (!['inspect', 'screenshot', 'undo', 'export_roblox'].includes(a.action)) {
       ed.evaluate()
       ed.commit('AI: ' + a.action)
       ed.emit('change'); ed.emit('select'); ed.emit('frame')
