@@ -265,7 +265,7 @@ function robloxMaterial(mat) {
 const PARTICLE_TEX = { circle: 'rbxasset://textures/particles/sparkles_main.dds', star: 'rbxasset://textures/particles/sparkles_main.dds', spark: 'rbxasset://textures/particles/fire_sparks_main.dds', flame: 'rbxasset://textures/particles/fire_main.dds', smoke: 'rbxasset://textures/particles/smoke_main.dds' }
 
 /** Roblox instances for one scene mesh (approximated by a Part / WedgePart). */
-const EXACT = { Cube: 1, 'UV Sphere': 1, Cylinder: 1, Wedge: 1, Plane: 1 }
+const EXACT = { Cube: 1, 'UV Sphere': 1, 'Ico Sphere': 1, Cylinder: 1, Wedge: 1, Plane: 1 }
 const MAX_TRIS = 10000
 
 function meshPart(m) {
@@ -274,7 +274,6 @@ function meshPart(m) {
   const look = { color: '#' + (mat?.color?.getHexString() || 'a3a2a5'), material: robloxMaterial(mat), transparency: mat?.transparent ? 1 - mat.opacity : 0, reflectance: mat?.metalness > 0.8 ? 0.2 : 0 }
   const s = new T.Vector3(); m.matrixWorld.decompose(new T.Vector3(), new T.Quaternion(), s)
   const exact = d.prim && EXACT[d.prim.type] && !d.mods?.length &&
-    (d.prim.type !== 'UV Sphere' || (Math.abs(s.x - s.y) < 1e-3 && Math.abs(s.y - s.z) < 1e-3)) &&
     (d.prim.type !== 'Cylinder' || Math.abs(s.x - s.z) < 1e-3)
   if (!exact && triCount(m.geometry) > 0) return triangleModel(m, look)
   // simple shapes become one part
@@ -283,7 +282,16 @@ function meshPart(m) {
   size.multiply(new T.Vector3(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)))
   const type = SHAPE_OF[d.prim?.type] || 'Block'
   let cf = rigid(m.matrixWorld, center), dims = size.toArray(), cls = 'Part', shape = 1
-  if (type === 'Ball') { const dd = Math.max(...dims); dims = [dd, dd, dd]; shape = 0 }
+  if (type === 'Ball') {
+    // Ball Parts force equal dimensions. A sphere SpecialMesh follows its parent's size.
+    const diameter = 2 * (d.prim.params?.radius ?? g.boundingSphere?.radius ?? 1)
+    dims = s.toArray().map(axis => Math.abs(axis) * diameter)
+    if (Math.max(...dims) - Math.min(...dims) > 1e-5) {
+      const sphere = new Inst('SpecialMesh', { Name: P.string('Mesh'), MeshType: P.token(3), Scale: P.vector3([1, 1, 1]) })
+      return part('Part', { name: m.name, cframe: cf, size: dims, ...look }, [sphere])
+    }
+    shape = 0
+  }
   else if (type === 'Cylinder') { const dd = Math.max(size.x, size.z); dims = [size.y, dd, dd]; shape = 2; cf = cf.multiply(new T.Matrix4().makeRotationZ(Math.PI / 2)) }
   else if (type === 'Wedge') cls = 'WedgePart'
   return part(cls, { name: m.name, cframe: cf, size: dims, shape, ...look })

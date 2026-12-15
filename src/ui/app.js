@@ -378,8 +378,9 @@ export class App {
           '-',
           { heading: 'Roblox' },
           { label: 'R6 Rig + Animation (.rbxm)', icon: 'rig', action: () => this.exportRoblox('rbxm') },
-          { label: 'Whole Scene as Roblox Model (.rbxm)', icon: 'cube', action: () => this.exportRoblox('scene') },
-          { label: 'Whole Scene as Roblox Model (.rbxmx XML)', action: () => this.exportRoblox('scene-xml') },
+          { label: 'Smooth Meshes (.glb)', icon: 'sphere', action: () => this.exportAs('glb', { robloxSmooth: true, lights: false }) },
+          { label: 'Whole Scene as Parts (.rbxm)', icon: 'cube', action: () => this.exportRoblox('scene') },
+          { label: 'Whole Scene as Parts (.rbxmx XML)', action: () => this.exportRoblox('scene-xml') },
           { label: 'R6 Animation only (.rbxmx KeyframeSequence)', action: () => this.exportRoblox('anim') },
           { label: 'R6 Animation (Lua command bar script)', action: () => this.exportRoblox('lua') },
           { label: 'R6 Rig Model (.rbxmx)', action: () => this.exportRoblox('model') },
@@ -818,7 +819,8 @@ export class App {
         h('div', { style: { height: '4px' } }),
         h('button.btn.full.primary', { onclick: () => this.exportRoblox('rbxm', rig) }, h('span', { html: icon('export') }), 'Export Rig + Animation (.rbxm)'),
         h('div.brow', h('button.btn', { onclick: () => this.exportRoblox('anim', rig) }, 'Animation .rbxmx'), h('button.btn', { onclick: () => this.exportRoblox('lua', rig) }, 'Lua Script')),
-        h('button.btn.full', { onclick: () => this.exportRoblox('scene') }, 'Whole Scene → Roblox (.rbxm)'),
+        h('button.btn.full', { onclick: () => this.exportAs('glb', { robloxSmooth: true, lights: false }) }, 'Smooth Meshes (.glb)'),
+        h('button.btn.full', { onclick: () => this.exportRoblox('scene') }, 'Whole Scene as Parts (.rbxm)'),
         h('p.hint', 'In Roblox Studio: Animation Editor ▸ ⋯ ▸ Import ▸ From File, then pick the .rbxmx. ', h('a', { href: '#', onclick: e => { e.preventDefault(); this.r6Help() } }, 'Full guide')),
       ]),
     ]
@@ -957,7 +959,8 @@ export class App {
     try {
       const { blob, file } = await exportScene(this.ed, fmt, opts)
       const r = await deliver(blob, file)
-      toast(`Exported ${file} → ${r.where}`, 'ok', 3500)
+      if (opts.robloxSmooth) toast(`Open ${file} with Roblox Studio’s 3D Importer for smooth MeshParts.`, 'ok', 6500)
+      else toast(`Exported ${file} → ${r.where}`, 'ok', 3500)
     } catch (e) { console.error(e); toast('Export failed: ' + e.message, 'error', 4500) }
     this.status_('')
   }

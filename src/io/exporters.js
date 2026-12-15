@@ -49,6 +49,30 @@ export async function exportScene(ed, format, opts = {}) {
   if (format === 'glb' || format === 'gltf') {
     const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js')
     const root = exportRoot(ed, opts)
+    if (opts.robloxSmooth) {
+      const { toCreasedNormals, mergeVertices, deinterleaveGeometry } = await import('three/addons/utils/BufferGeometryUtils.js')
+      root.traverse(o => {
+        if (!o.isMesh || o.isSkinnedMesh || Object.keys(o.geometry.morphAttributes).length) return
+        // Work on a copy. Average across UV seams but keep sharp corners and cap edges.
+        const g = o.geometry.clone()
+        deinterleaveGeometry(g)
+        g.deleteAttribute('tangent')
+        const type = rb(o)?.prim?.type
+        if ((type === 'UV Sphere' || type === 'Ico Sphere') && !rb(o).mods?.length) {
+          const normal = g.getAttribute('position').clone()
+          const v = new T.Vector3()
+          for (let i = 0; i < normal.count; i++) {
+            v.fromBufferAttribute(normal, i).normalize()
+            normal.setXYZ(i, v.x, v.y, v.z)
+          }
+          g.setAttribute('normal', normal)
+          o.geometry = g
+        } else {
+          o.geometry = mergeVertices(toCreasedNormals(g, Math.PI / 3), 1e-6)
+        }
+        for (const mat of [].concat(o.material)) mat.flatShading = false
+      })
+    }
     const clip = opts.animation !== false ? bakeClip(ed, root) : null
     const out = await new GLTFExporter().parseAsync(root, { binary: format === 'glb', onlyVisible: true, animations: clip ? [clip] : [], embedImages: true })
     return format === 'glb' ? { blob: new Blob([out], { type: 'model/gltf-binary' }), file: name + '.glb' } : { blob: new Blob([JSON.stringify(out)], { type: 'model/gltf+json' }), file: name + '.gltf' }
