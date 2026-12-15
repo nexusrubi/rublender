@@ -180,7 +180,7 @@ export const MATERIAL = { Plastic: 256, SmoothPlastic: 272, Neon: 288, Wood: 512
 
 export function part(cls, { name, cframe, size, color = '#a3a2a5', material = 'Plastic', transparency = 0, reflectance = 0, anchored = true, canCollide = true, shape }, children = []) {
   const props = {
-    Name: P.string(name), CFrame: P.cframe(cframe), size: P.vector3(size.map(v => Math.max(0.05, v))),
+    Name: P.string(name), CFrame: P.cframe(cframe), size: P.vector3(size.map(v => Math.max(0.001, v))),
     Color3uint8: P.color3uint8(color), Material: P.token(MATERIAL[material] ?? 256), Transparency: P.float(transparency), Reflectance: P.float(reflectance),
     Anchored: P.bool(anchored), CanCollide: P.bool(canCollide),
     TopSurface: P.token(0), BottomSurface: P.token(0),
